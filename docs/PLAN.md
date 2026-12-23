@@ -23,7 +23,10 @@ Not chosen: Dioxus. It is almost all Rust, but has fewer ready-made animation to
 | `gsap` | Stick figure and screen motion |
 | `vitest`, `@playwright/test` | Screen tests and e2e tests |
 
-Tools for the app build: Microsoft C++ Build Tools, Android Studio with SDK and NDK.
+Tools for the app build: Rust (GNU toolchain) with portable MinGW-w64 on drive D, and the
+Android SDK and NDK. Visual Studio is not used because the PC is short on space. Tauri only
+officially supports the Microsoft compiler on Windows, so every Windows build is checked by
+opening the real app.
 
 ## Folders
 
@@ -39,7 +42,7 @@ Tools for the app build: Microsoft C++ Build Tools, Android Studio with SDK and 
 3. Design direction, then the Today screen
 4. Workout logging, rest timer, stick figures
 5. Weight, food and progress
-6. Life reset, quests, posture, speaking and social practice
+6. Life reset, quests, posture, courses, speaking and social practice
 7. PC demo, then the signed APK and Windows installer on GitHub Releases
 
 ## If the repo ever goes public

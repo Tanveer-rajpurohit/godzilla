@@ -46,6 +46,12 @@ A goal is ticked only when its check passes.
 - [ ] **G15 PC demo.** The app opens on a PC with sample data, separate from real data.
   Check: e2e `demo.spec.ts`.
 
+- [ ] **G16 Courses with a score.** Four short courses (English, Think on the spot, Talk
+  with people and girls, Fix your life), 29 chapters. Each has a lesson, an example, a
+  real-life task and a copy button for its AI practice prompt. Paste the AI's reply back
+  to save the score out of 10 and the mistakes.
+  Check: `courses.test.ts`, e2e `course.spec.ts`.
+
 ## Rules
 
 ### Training (G1, G4)
@@ -89,7 +95,16 @@ A goal is ticked only when its check passes.
 - Mon, Thu: copy a speaker. Tue, Fri: 3-2-1. Wed, Sat: on the spot. Sun: look back.
 - Details and reasons are in [docs/SPEAKING.md](docs/SPEAKING.md).
 - Recordings stay on the device and can be deleted.
-- No automatic scoring: the user compares today's recording with an old one.
+- The app has no AI inside, so no key and no cost. Practice happens in an AI app with the
+  chapter's prompt, and the pasted reply is read on the device.
+
+### Courses (G16)
+
+- Five lines worth 0 to 2 points each make the score out of 10.
+- A chapter is passed at 7 out of 10 and with its real-life task done. Retries are free.
+- Mistakes go to one list and come back for review after 1, 3 and 7 days.
+- A reply without a valid score is refused with a hint, and nothing is saved.
+- Lessons are our own words. Books are named as inspiration and never copied.
 
 ## Edge cases
 
@@ -102,4 +117,4 @@ A goal is ticked only when its check passes.
 
 ## Out of scope for version 1
 
-Accounts, cloud sync, iPhone, a gym programme, calorie counting, AI feedback.
+Accounts, cloud sync, iPhone, a gym programme, calorie counting, AI built into the app.
