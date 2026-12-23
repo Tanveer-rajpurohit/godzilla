@@ -10,7 +10,7 @@ export type Run<C extends Command> = <K extends Same<C>>(
 ) => Promise<Commands[C][1] | undefined>;
 
 /** Loads one screen. Every change returns the fresh screen, so nothing gets out of step. */
-export function useScreen<C extends "today" | "learning" | "body" | "me">(load: C) {
+export function useScreen<C extends "today" | "body" | "me">(load: C) {
   const [data, setData] = useState<Commands[C][1]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

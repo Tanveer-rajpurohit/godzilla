@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Item, Today } from "./backend";
 import { exercises } from "./content/exercises";
 import { kinds, levelLabel, unit, warmUp } from "./content/levels";
-import { challenges, drills } from "./content/speaking";
 import { CurrentMove } from "./CurrentMove";
 import { Dialog } from "./Dialog";
 import { Figure } from "./Figure";
@@ -17,7 +16,7 @@ interface Props {
   run: Run<"today">;
   restUntil: number;
   setRestUntil: (at: number) => void;
-  onOpen: (tab: "Speak" | "You") => void;
+  onOpen: (tab: "Eat" | "You") => void;
 }
 
 const finished = (item: Item) => item.pain || item.done.length >= item.sets;
@@ -46,9 +45,9 @@ export function Train({ today, busy, run, restUntil, setRestUntil, onOpen }: Pro
       {!current ? (
         <section className="current">
           <h2>Training done</h2>
-          <p>Eat something with protein. {today.spoke ? "You have already practised speaking today." : "Now a few minutes of speaking."}</p>
-          <button type="button" className="main" onClick={() => onOpen("Speak")}>
-            Next: {today.spoke ? "today's challenge" : "speaking"}
+          <p>Now eat something with protein, so your muscles can grow.</p>
+          <button type="button" className="main" onClick={() => onOpen("Eat")}>
+            Next: log your food
           </button>
         </section>
       ) : restUntil ? (
@@ -108,16 +107,21 @@ export function Train({ today, busy, run, restUntil, setRestUntil, onOpen }: Pro
         </button>
       )}
       <Week today={today} busy={busy} run={run} />
-      <section className="block" aria-labelledby="quests">
-        <h2 id="quests">Quests</h2>
-        <ul className="moves" aria-labelledby="quests">
-          <Quest name={drills[today.drill].name} about="Today's speaking practice" done={today.spoke} onOpen={() => onOpen("Speak")} />
-          <Quest name={challenges[today.socialLevel - 1]!} about="Today's challenge with people" done={today.socialDone === true} onOpen={() => onOpen("Speak")} />
-          {today.quests.map((q) => (
-            <Quest key={q.text} name={q.text} about="Your own quest" done={q.done} onOpen={() => onOpen("You")} />
-          ))}
-        </ul>
-      </section>
+      {today.quests.length > 0 && (
+        <section className="block" aria-labelledby="quests">
+          <h2 id="quests">Your quests</h2>
+          <ul className="moves" aria-labelledby="quests">
+            {today.quests.map((q) => (
+              <li key={q.text} data-done={q.done}>
+                <button type="button" className="open" onClick={() => onOpen("You")}>
+                  <strong>{q.text}</strong>
+                  {q.done && <span className="quiet">Done</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {warming && (
         <Dialog title="Warm up" onClose={() => setWarming(false)}>
           <ol className="walk">
@@ -137,16 +141,5 @@ export function Train({ today, busy, run, restUntil, setRestUntil, onOpen }: Pro
       )}
       {guide && <Guide item={guide.item} video={guide.video} onClose={() => setGuide(undefined)} />}
     </>
-  );
-}
-
-function Quest({ name, about, done, onOpen }: { name: string; about: string; done: boolean; onOpen: () => void }) {
-  return (
-    <li data-done={done}>
-      <button type="button" className="open" onClick={onOpen}>
-        <strong>{name}</strong>
-        <span className="quiet">{done ? "Done" : about}</span>
-      </button>
-    </li>
   );
 }

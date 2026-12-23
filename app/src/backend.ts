@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { exercises } from "./content/exercises";
-import type { Result } from "./learn/courses";
 
 export type ExerciseId = keyof typeof exercises;
 
@@ -15,17 +14,11 @@ export interface Item {
   pain: boolean;
 }
 
-export type DrillId = "CopySpeaker" | "ThreeTwoOne" | "OnTheSpot" | "LookBack";
-
 export interface Today {
   kind: "Upper" | "Legs" | "Easy";
   streak: number;
   minimum: boolean;
   items: Item[];
-  drill: DrillId;
-  spoke: boolean;
-  socialLevel: number;
-  socialDone: boolean | null;
   event: { name: string; daysLeft: number } | null;
   quests: { text: string; done: boolean }[];
   light: boolean;
@@ -38,11 +31,6 @@ export interface WeekDay {
   trained: boolean;
   items: Item[];
   blocked: string | null;
-}
-
-export interface Learning {
-  chapters: { course: string; chapter: string; best: number | null; task: boolean }[];
-  due: { id: number; said: string; better: string; why: string }[];
 }
 
 export interface Body {
@@ -78,7 +66,7 @@ export interface Media {
   day: number;
 }
 
-export type MediaKind = "recording" | "photo";
+export type MediaKind = "photo";
 
 type None = Record<string, never>;
 
@@ -91,13 +79,6 @@ export interface Commands {
   undo_set: [{ exercise: ExerciseId }, Today];
   set_pain: [{ exercise: ExerciseId; on: boolean }, Today];
   set_minimum: [{ on: boolean }, Today];
-  set_spoke: [{ on: boolean }, Today];
-  log_social: [{ done: boolean; fear: number }, Today];
-
-  learning: [None, Learning];
-  save_result: [{ course: string; chapter: string; reply: Result }, Learning];
-  set_task: [{ course: string; chapter: string; on: boolean }, Learning];
-  review: [{ id: number; knew: boolean }, Learning];
 
   body: [None, Body];
   log_weight: [{ kg: number }, Body];
@@ -114,6 +95,7 @@ export interface Commands {
 
   backup: [None, string];
   open_link: [{ url: string }, null];
+  install_update: [None, null];
   is_demo: [None, boolean];
 }
 
@@ -123,13 +105,23 @@ export function send<C extends Command>(command: C, args: Commands[C][0]): Promi
   return invoke(command, { day: currentDay(), ...args });
 }
 
+/** Android cannot pass raw bytes to Rust, so files travel as base64 text. */
+function toBase64(file: Blob): Promise<string> {
+  return new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done((reader.result as string).split(",")[1] ?? "");
+    reader.onerror = () => fail(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 export async function saveMedia(kind: MediaKind, file: Blob): Promise<void> {
   const mime = file.type.split(";")[0]!;
-  await invoke("save_media", await file.arrayBuffer(), { headers: { day: String(currentDay()), kind, mime } });
+  await invoke("save_media", { day: currentDay(), kind, mime, data: await toBase64(file) });
 }
 
 export async function restoreBackup(file: Blob): Promise<void> {
-  await invoke("restore", await file.arrayBuffer());
+  await invoke("restore", { data: await toBase64(file) });
 }
 
 /** Today as a day number, in the user's own time zone. */

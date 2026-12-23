@@ -1,3 +1,4 @@
+import { getVersion } from "@tauri-apps/api/app";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { currentDay, type ExerciseId, type Me as MeData, type Media, problem, restoreBackup, saveMedia, send, showDay } from "./backend";
 import { exercises } from "./content/exercises";
@@ -68,6 +69,8 @@ export function Me({ onChange }: Props) {
           setRestores((n) => n + 1);
         }}
       />
+
+      <Version />
 
       {resetting && <Reset profile={profile} save={(p) => change("save_profile", { profile: p })} onClose={() => setResetting(false)} />}
     </>
@@ -272,7 +275,7 @@ function Backup({ onRestored }: { onRestored: () => Promise<void> }) {
   return (
     <section className="block" aria-labelledby="backup">
       <h2 id="backup">Backup</h2>
-      <p>One file with everything: workouts, scores, photos and recordings. Keep a copy somewhere safe, and use it to move to a new phone or PC.</p>
+      <p>One file with everything: workouts, food, weight and photos. Keep a copy somewhere safe, and use it to move to a new phone or PC.</p>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       <button type="button" className="second" onClick={() => attempt(async () => `Saved to ${await send("backup", {})}`)}>
@@ -304,9 +307,16 @@ function Backup({ onRestored }: { onRestored: () => Promise<void> }) {
       ) : (
         <label className="file">
           Restore a backup
-          <input type="file" accept=".godzilla" onChange={(e) => { setFile(e.target.files?.[0]); e.target.value = ""; }} />
+          {/* No file type: Android closes the app when it does not know the ending. */}
+          <input type="file" onChange={(e) => { setFile(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       )}
     </section>
   );
+}
+
+function Version() {
+  const [version, setVersion] = useState("");
+  useEffect(() => void getVersion().then(setVersion), []);
+  return <p className="block quiet">Version {version}. New versions show up here by themselves.</p>;
 }
