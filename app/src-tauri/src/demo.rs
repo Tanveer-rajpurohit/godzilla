@@ -1,7 +1,6 @@
 //! Sample data for `godzilla.exe --demo`. It lives in its own folder, never in real data.
 
 use crate::{
-    learning::{Mistake, Reply},
     me::Profile,
     store::{Result, Store},
 };
@@ -22,38 +21,20 @@ pub fn fill(s: &Store, today: Day) -> Result<()> {
                 s.log_set(day, &format!("{exercise:?}"), reps)?;
             }
         }
-        s.set_spoke(day, true)?;
-        s.log_social(day, ago % 5 != 0, 3)?;
         if ago % 2 == 0 {
             s.log_weight(day, 58.0 + (28 - ago) as f32 * 0.05)?;
         }
     }
     s.log_food(today, "Milk, 1 glass", 8)?;
-    s.save_result(
-        Day(today.0 - 1),
-        "english",
-        "Stop translating",
-        &Reply {
-            score: 8,
-            good: "You kept going when a word was missing".into(),
-            next: "Practise questions with did".into(),
-            mistakes: vec![Mistake {
-                said: "I didn't saw it".into(),
-                better: "I didn't see it".into(),
-                why: "after did, use the normal verb".into(),
-            }],
-        },
-    )?;
-    s.set_task("english", "Stop translating", true)?;
     s.save_profile(&Profile {
-        refuse: "I refuse to be the quiet one who watches.".into(),
-        building: "I am building a strong body and a clear voice.".into(),
-        mission: "Speak and move with confidence".into(),
-        boss: "Give a two-minute talk to friends".into(),
+        refuse: "I refuse to stay weak and tired.".into(),
+        building: "I am building a strong body.".into(),
+        mission: "Strong, straight and calm".into(),
+        boss: "Ten push-ups on the floor".into(),
         quests: vec![
             "Train".into(),
-            "Speak for six minutes".into(),
-            "Start one chat".into(),
+            "Eat enough protein".into(),
+            "One voice call with Claude".into(),
         ],
         rule: "Never miss twice".into(),
         event_name: "the big day".into(),
@@ -72,7 +53,6 @@ mod tests {
             let s = Store::open(std::path::Path::new(":memory:")).unwrap();
             fill(&s, Day(d)).unwrap();
             assert_eq!(s.today(Day(d)).unwrap().streak, 12);
-            assert_eq!(s.learning(Day(d)).unwrap().due.len(), 1);
         }
     }
 }
