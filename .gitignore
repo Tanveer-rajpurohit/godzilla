@@ -10,3 +10,4 @@ keystore.properties
 *.sqlite
 *.sqlite-*
 /backups/
+/app/src-tauri/gen/schemas/
