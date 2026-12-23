@@ -137,3 +137,22 @@ pub fn next_step(scheme: Scheme, history: &[Session]) -> NextStep {
         NextStep::Same
     }
 }
+
+/// The level reached after all past sessions, oldest first. Level 0 is the start.
+pub fn level(scheme: Scheme, history: &[Session]) -> u8 {
+    let mut level: u8 = 0;
+    let mut start = 0;
+    for end in 1..=history.len() {
+        // Minimum days never decide anything, so an old result is not counted twice.
+        if history[end - 1].minimum {
+            continue;
+        }
+        match next_step(scheme, &history[start..end]) {
+            NextStep::Harder => level = level.saturating_add(1),
+            NextStep::Easier => level = level.saturating_sub(1),
+            NextStep::Same | NextStep::Stop => continue,
+        }
+        start = end;
+    }
+    level
+}

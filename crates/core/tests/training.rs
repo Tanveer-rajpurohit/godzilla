@@ -164,3 +164,27 @@ fn other_days_have_no_posture_routine() {
         assert!(posture_routine(d).is_empty(), "{d:?}");
     }
 }
+
+#[test]
+fn level_climbs_after_top_sets_and_starts_counting_again() {
+    assert_eq!(level(PUSH, &[]), 0);
+    assert_eq!(level(PUSH, &[did(&[8, 8, 8])]), 1);
+    assert_eq!(level(PUSH, &[did(&[8, 8, 8]), did(&[5, 5, 5])]), 1);
+    assert_eq!(level(PUSH, &[did(&[8, 8, 8]), did(&[8, 8, 8])]), 2);
+}
+
+#[test]
+fn level_drops_after_two_short_days_but_never_below_the_start() {
+    let short = || did(&[4, 4, 3]);
+    assert_eq!(level(PUSH, &[did(&[8, 8, 8]), short(), short()]), 0);
+    assert_eq!(level(PUSH, &[short(), short(), short()]), 0);
+}
+
+#[test]
+fn a_painful_day_never_raises_the_level() {
+    let hurt = Session {
+        pain: true,
+        ..did(&[8, 8, 8])
+    };
+    assert_eq!(level(PUSH, &[hurt]), 0);
+}
