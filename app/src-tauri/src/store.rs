@@ -8,16 +8,24 @@ use godzilla_core::{
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
+use std::path::Path;
 
 #[derive(Debug)]
 pub enum Error {
     Db(rusqlite::Error),
+    Io(std::io::Error),
     Refused(&'static str),
 }
 
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Self {
         Self::Db(e)
+    }
+}
+
+impl From<std::io::Error> for Error {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
     }
 }
 
@@ -29,12 +37,16 @@ impl Serialize for Error {
                 eprintln!("database error: {e}");
                 "Could not save. Please try again."
             }
+            Self::Io(e) => {
+                eprintln!("file error: {e}");
+                "Could not read or write the file. Check that there is free space."
+            }
             Self::Refused(why) => why,
         })
     }
 }
 
-type Result<T> = std::result::Result<T, Error>;
+pub(crate) type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,40 +72,99 @@ pub struct Today {
     pub spoke: bool,
     pub social_level: u8,
     pub social_done: Option<bool>,
+    pub event: Option<Event>,
+    pub quests: Vec<Quest>,
 }
 
-pub struct Store(Connection);
+/// One of the user's own daily quests.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Quest {
+    pub text: String,
+    pub done: bool,
+}
+
+/// The date the user is counting down to.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Event {
+    pub name: String,
+    pub days_left: u32,
+}
+
+pub(crate) const LATEST: i32 = UPGRADES.len() as i32;
+
+/// Each entry moves the saved data one version on. Never edit an old entry.
+const UPGRADES: [&str; 2] = [
+    "CREATE TABLE sets (
+       day INTEGER NOT NULL, exercise TEXT NOT NULL, number INTEGER NOT NULL,
+       amount INTEGER NOT NULL, PRIMARY KEY (day, exercise, number)) STRICT;
+     CREATE TABLE pain (
+       day INTEGER NOT NULL, exercise TEXT NOT NULL,
+       PRIMARY KEY (day, exercise)) STRICT;
+     CREATE TABLE minimum_days (day INTEGER PRIMARY KEY) STRICT;
+     CREATE TABLE spoke_days (day INTEGER PRIMARY KEY) STRICT;
+     CREATE TABLE social (
+       day INTEGER PRIMARY KEY, level INTEGER NOT NULL,
+       done INTEGER NOT NULL, fear INTEGER NOT NULL) STRICT;",
+    "CREATE TABLE results (
+       id INTEGER PRIMARY KEY, day INTEGER NOT NULL, course TEXT NOT NULL,
+       chapter TEXT NOT NULL, score INTEGER NOT NULL, good TEXT NOT NULL,
+       next TEXT NOT NULL, UNIQUE (day, course, chapter, score, good, next)) STRICT;
+     CREATE TABLE mistakes (
+       id INTEGER PRIMARY KEY, said TEXT NOT NULL, better TEXT NOT NULL,
+       why TEXT NOT NULL, step INTEGER NOT NULL, due INTEGER NOT NULL) STRICT;
+     CREATE TABLE tasks_done (
+       course TEXT NOT NULL, chapter TEXT NOT NULL,
+       PRIMARY KEY (course, chapter)) STRICT;
+     CREATE TABLE weights (day INTEGER PRIMARY KEY, kg REAL NOT NULL) STRICT;
+     CREATE TABLE food (
+       id INTEGER PRIMARY KEY, day INTEGER NOT NULL,
+       name TEXT NOT NULL, grams INTEGER NOT NULL) STRICT;
+     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+     CREATE TABLE quest_days (
+       day INTEGER NOT NULL, number INTEGER NOT NULL,
+       PRIMARY KEY (day, number)) STRICT;
+     CREATE TABLE media (
+       id INTEGER PRIMARY KEY, day INTEGER NOT NULL, kind TEXT NOT NULL,
+       mime TEXT NOT NULL, data BLOB NOT NULL) STRICT;",
+];
+
+pub(crate) fn version(db: &Connection) -> Result<i32> {
+    Ok(db.query_row("PRAGMA user_version", [], |r| r.get(0))?)
+}
+
+pub struct Store(pub(crate) Connection);
 
 impl Store {
-    pub fn open(path: &std::path::Path) -> Result<Self> {
-        Self::prepare(Connection::open(path)?)
+    pub fn open(path: &Path) -> Result<Self> {
+        let db = Connection::open(path)?;
+        let version = version(&db)?;
+        if (1..LATEST).contains(&version) {
+            // Keep a copy of the old data before changing its layout.
+            let copy = path.with_extension(format!("before-v{LATEST}.sqlite"));
+            if !copy.exists() {
+                // Written under another name first, so a half-finished copy never counts.
+                let part = path.with_extension("copying.sqlite");
+                let _ = std::fs::remove_file(&part);
+                db.execute("VACUUM INTO ?1", [part.to_string_lossy()])?;
+                std::fs::rename(&part, &copy)?;
+            }
+        }
+        Self::prepare(db)
     }
 
-    fn prepare(db: Connection) -> Result<Self> {
-        let version: i32 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        match version {
-            0 => db.execute_batch(
-                "BEGIN;
-                 CREATE TABLE sets (
-                   day INTEGER NOT NULL, exercise TEXT NOT NULL, number INTEGER NOT NULL,
-                   amount INTEGER NOT NULL, PRIMARY KEY (day, exercise, number)) STRICT;
-                 CREATE TABLE pain (
-                   day INTEGER NOT NULL, exercise TEXT NOT NULL,
-                   PRIMARY KEY (day, exercise)) STRICT;
-                 CREATE TABLE minimum_days (day INTEGER PRIMARY KEY) STRICT;
-                 CREATE TABLE spoke_days (day INTEGER PRIMARY KEY) STRICT;
-                 CREATE TABLE social (
-                   day INTEGER PRIMARY KEY, level INTEGER NOT NULL,
-                   done INTEGER NOT NULL, fear INTEGER NOT NULL) STRICT;
-                 PRAGMA user_version = 1;
-                 COMMIT;",
-            )?,
-            1 => {}
-            _ => {
-                return Err(Error::Refused(
-                    "This data is from a newer version of the app.",
-                ))
-            }
+    pub(crate) fn prepare(db: Connection) -> Result<Self> {
+        let version = version(&db)?;
+        if !(0..=LATEST).contains(&version) {
+            return Err(Error::Refused(
+                "This data is from a newer version of the app.",
+            ));
+        }
+        for (i, step) in UPGRADES.iter().enumerate().skip(version as usize) {
+            db.execute_batch(&format!(
+                "BEGIN; {step} PRAGMA user_version = {}; COMMIT;",
+                i + 1
+            ))?;
         }
         Ok(Self(db))
     }
@@ -107,7 +178,7 @@ impl Store {
                 // Levels always use the full plan, even on a minimum day.
                 let full = scheme_for(day, &name).unwrap_or(shown);
                 Ok(Item {
-                    level: training::level(full, &self.history(day, &name)?),
+                    level: training::level(exercise, full, &self.history(day, &name)?),
                     done: self.done(day, &name)?,
                     pain: self.has(
                         "pain WHERE day = ?1 AND exercise = ?2",
@@ -136,6 +207,8 @@ impl Store {
                     r.get(0)
                 })
                 .optional()?,
+            event: self.event(day)?,
+            quests: self.quests(day)?,
         })
     }
 
@@ -269,9 +342,10 @@ impl Store {
     }
 
     /// Days with at least one quest done. Training counts once the bare minimum is met.
-    fn active_days(&self, until: Day) -> Result<Vec<Day>> {
+    pub(crate) fn active_days(&self, until: Day) -> Result<Vec<Day>> {
         let mut q = self.0.prepare_cached(
             "SELECT day, 1 FROM spoke_days WHERE day <= ?1
+             UNION SELECT day, 1 FROM quest_days WHERE day <= ?1
              UNION SELECT day, 1 FROM social WHERE done AND day <= ?1
              UNION SELECT DISTINCT day, 0 FROM sets WHERE day <= ?1",
         )?;
@@ -289,7 +363,13 @@ impl Store {
 
     fn met_minimum(&self, day: Day) -> Result<bool> {
         for (exercise, _) in training::minimum(day.weekday()) {
-            if self.done(day, &format!("{exercise:?}"))?.is_empty() {
+            let name = format!("{exercise:?}");
+            // Stopping because of pain is the right thing to do, so it never costs the day.
+            let hurt = self.has(
+                "pain WHERE day = ?1 AND exercise = ?2",
+                params![day.0, name],
+            )?;
+            if !hurt && self.done(day, &name)?.is_empty() {
                 return Ok(false);
             }
         }
@@ -410,6 +490,15 @@ mod tests {
     }
 
     #[test]
+    fn stopping_because_of_pain_still_keeps_the_streak() {
+        let s = store();
+        s.set_pain(MON, "PushUp", true).unwrap();
+        assert_eq!(s.today(MON).unwrap().streak, 0, "nothing done yet");
+        log(&s, MON, "BackpackRow", &[8, 8, 8]);
+        assert_eq!(s.today(MON).unwrap().streak, 1);
+    }
+
+    #[test]
     fn speaking_or_a_social_win_also_keeps_the_streak() {
         let s = store();
         s.set_spoke(MON, true).unwrap();
@@ -429,6 +518,32 @@ mod tests {
             s.log_social(Day(d), true, 3).unwrap();
         }
         assert_eq!(s.today(Day(7)).unwrap().social_level, 2);
+    }
+
+    #[test]
+    fn upgrading_keeps_old_workouts_and_a_copy() {
+        let dir = std::env::temp_dir().join(format!("godzilla-upgrade-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("godzilla.sqlite");
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch(&format!("{} PRAGMA user_version = 1;", UPGRADES[0]))
+            .unwrap();
+        old.execute("INSERT INTO sets VALUES (4, 'PushUp', 0, 5)", [])
+            .unwrap();
+        drop(old);
+
+        let s = Store::open(&path).unwrap();
+        assert_eq!(s.today(MON).unwrap().items[0].done, [5]);
+        assert!(s.learning(MON).unwrap().chapters.is_empty());
+        drop(s);
+        let copy = Connection::open(dir.join("godzilla.before-v2.sqlite")).unwrap();
+        assert_eq!(version(&copy).unwrap(), 1);
+        let kept: i32 = copy
+            .query_row("SELECT amount FROM sets", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(kept, 5);
+        drop(copy);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
