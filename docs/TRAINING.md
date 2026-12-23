@@ -25,6 +25,17 @@ Warm up for 5 minutes first: march on the spot, arm circles, 10 easy squats.
 Lower for 2 to 3 seconds, then push up strongly. Stop each set when you could still
 do 1 or 2 good reps.
 
+## Straight posture (Tue, Thu, Sat, 8 minutes, before the walk)
+
+| Exercise | Sets x reps | Rest | How |
+|---|---|---|---|
+| Face-down Y raise | 3 x 8-12 | 60 sec | Lie on your front, arms in a Y, lift them with thumbs up |
+| Wall slide | 2 x 8-12 | 60 sec | Back to the wall, slide your arms up and down |
+| Chin tuck | 2 x 8-10 | 60 sec | Pull your chin straight back, hold 5 seconds |
+
+Strength is what changes posture; stretching alone did not. The backpack row helps too.
+At the desk: screen at eye level, stand up every 45 minutes.
+
 ## Getting stronger
 
 - All sets at the top number: use a lower ledge or add 1 kg to the bag.
@@ -47,6 +58,10 @@ Studies found through PubMed:
   [Kikuchi 2017](https://doi.org/10.1016/j.jesf.2017.06.003)
 - Protein benefits level off near 1.6 g per kg a day:
   [Morton 2018](https://doi.org/10.1136/bjsports-2017-097608)
+- Strengthening improves upper back and neck posture, stretching alone does not:
+  [Warneke 2024](https://doi.org/10.1186/s40798-024-00733-5)
+- Exercise reduces forward head and rounded shoulders:
+  [Sepehri 2024](https://doi.org/10.1186/s12891-024-07224-4)
 - Acting more outgoing for a week raised well-being:
   [Margolis 2020](https://doi.org/10.1037/xge0000668)
 
