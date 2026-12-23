@@ -11,3 +11,5 @@ keystore.properties
 *.sqlite-*
 /backups/
 /app/src-tauri/gen/schemas/
+/app/test-results/
+/app/playwright-report/
