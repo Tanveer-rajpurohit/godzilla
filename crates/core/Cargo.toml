@@ -1,0 +1,8 @@
+[package]
+name = "godzilla-core"
+version = "0.1.0"
+edition = "2021"
+description = "Rules for training, food, quests and social practice. No UI, no storage."
+publish = false
+
+[dependencies]
