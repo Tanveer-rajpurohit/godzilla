@@ -1,5 +1,8 @@
 # Training guide
 
+Tap an exercise name for its video. The links were checked on 2026-12-23, and the videos
+were picked by title and channel, so watch each one before your first set.
+
 ## The words
 
 - **Rep:** one full movement. One push-up down and up is 1 rep.
@@ -18,7 +21,7 @@ they recover, so upper body and legs take turns and Sunday is gentle.
 |---|---|---|
 | Mon, Wed, Fri | Upper body | about 45 min |
 | Tue, Thu, Sat | Legs, then posture | about 45 min |
-| Sun | Slow sun salutations and a walk | 20 to 30 min |
+| Sun | Slow [sun salutations](https://www.youtube.com/watch?v=GCYlDTL7KVI) and a walk | 20 to 30 min |
 
 Warm up for 5 minutes first: march on the spot, arm circles, 10 easy squats.
 
@@ -26,22 +29,22 @@ Warm up for 5 minutes first: march on the spot, arm circles, 10 easy squats.
 
 | Exercise | Sets x reps | Rest | Builds |
 |---|---|---|---|
-| Push-up, hands on a solid ledge | 3 x 5-8 | 2 min | Chest, shoulders, arms |
-| Backpack row | 3 x 8-12 | 90 sec | Upper back, grip |
-| Backpack press overhead | 3 x 8-12 | 90 sec | Shoulders |
-| Dand (Indian push-up), knees down at first | 2 x 4-6 | 2 min | Chest, shoulders, spine |
-| Bag carry: hug the heavy bag and walk | 3 x 20-40 sec | 90 sec | Whole body, lifting strength |
-| Plank | 3 x 20-30 sec | 60 sec | Core |
+| [Push-up, hands on a solid ledge](https://www.youtube.com/watch?v=y8I66lWtNB8) | 3 x 5-8 | 2 min | Chest, shoulders, arms |
+| [Backpack row](https://www.youtube.com/watch?v=i1insIGkHUc) | 3 x 8-12 | 90 sec | Upper back, grip |
+| [Backpack press overhead](https://www.youtube.com/watch?v=rtN17U6ZMYg) | 3 x 8-12 | 90 sec | Shoulders |
+| [Dand (Indian push-up), knees down at first](https://www.youtube.com/watch?v=CdH5dT12axE) | 2 x 4-6 | 2 min | Chest, shoulders, spine |
+| [Bag carry: hug the heavy bag and walk](https://www.youtube.com/watch?v=rxCHqGoX-bg) | 3 x 20-40 sec | 90 sec | Whole body, lifting strength |
+| [Plank](https://www.youtube.com/watch?v=HAfPYPN60As) | 3 x 20-30 sec | 60 sec | Core |
 
 ### Legs
 
 | Exercise | Sets x reps | Rest | Builds |
 |---|---|---|---|
-| Baithak (Indian squat) | 3 x 10-20 | 90 sec | Thighs, stamina |
-| Backpack deadlift | 3 x 8-12 | 2 min | Hips, back of legs, lower back |
-| Split squat, each leg | 3 x 8-12 | 90 sec | Legs, balance |
-| Calf raise on a step | 3 x 12-20 | 60 sec | Calves |
-| Side plank, each side, knees down at first | 3 x 15-30 sec | 60 sec | Waist, shoulders |
+| [Baithak (Indian squat)](https://www.youtube.com/watch?v=vw2OT_-M8ek) | 3 x 10-20 | 90 sec | Thighs, stamina |
+| [Backpack deadlift](https://www.youtube.com/watch?v=AwOmz1hk6FU) | 3 x 8-12 | 2 min | Hips, back of legs, lower back |
+| [Split squat, each leg](https://www.youtube.com/watch?v=4aqrcebiFZo) | 3 x 8-12 | 90 sec | Legs, balance |
+| [Calf raise on a step](https://www.youtube.com/watch?v=4HQ8Am9IuME) | 3 x 12-20 | 60 sec | Calves |
+| [Side plank, each side, knees down at first](https://www.youtube.com/watch?v=s8Hh8UI0l_Q) | 3 x 15-30 sec | 60 sec | Waist, shoulders |
 
 ### Bad day? Do the bare minimum
 
@@ -55,9 +58,9 @@ do 1 or 2 good reps.
 
 | Exercise | Sets x reps | Rest | How |
 |---|---|---|---|
-| Face-down Y raise | 3 x 8-12 | 60 sec | Lie on your front, arms in a Y, lift them with thumbs up |
-| Wall slide | 2 x 8-12 | 60 sec | Back to the wall, slide your arms up and down |
-| Chin tuck | 2 x 8-10 | 60 sec | Pull your chin straight back, hold 5 seconds |
+| [Face-down Y raise](https://www.youtube.com/watch?v=DQFTp5n0uh0) | 3 x 8-12 | 60 sec | Lie on your front, arms in a Y, lift them with thumbs up |
+| [Wall slide](https://www.youtube.com/watch?v=9ZBOvVO9JFs) | 2 x 8-12 | 60 sec | Back to the wall, slide your arms up and down |
+| [Chin tuck](https://www.youtube.com/watch?v=gIBoxQ6AlS0) | 2 x 8-10 | 60 sec | Pull your chin straight back, hold 5 seconds |
 
 Strength is what changes posture; stretching alone did not. The backpack row helps too.
 At the desk: screen at eye level, stand up every 45 minutes.
