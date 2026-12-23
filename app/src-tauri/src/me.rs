@@ -1,4 +1,4 @@
-//! The mission, the countdown, progress, and recordings and photos.
+//! The mission, the countdown, progress, and photos.
 
 use crate::store::{Error, Event, Quest, Result, Store};
 use godzilla_core::day::Day;
@@ -8,8 +8,6 @@ use serde::{Deserialize, Serialize};
 const MAX_TEXT: usize = 4000;
 const MAX_QUESTS: usize = 3;
 const MAX_MEDIA: usize = 20 * 1024 * 1024;
-/// The first recording always stays, so progress can be heard.
-const LATEST_RECORDINGS: u32 = 14;
 
 /// Everything written during the life reset, plus the countdown date.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -157,11 +155,7 @@ impl Store {
     }
 
     pub fn save_media(&self, day: Day, kind: &str, mime: &str, data: &[u8]) -> Result<()> {
-        let known = match kind {
-            "recording" => mime.starts_with("audio/"),
-            "photo" => mime == "image/jpeg",
-            _ => false,
-        };
+        let known = kind == "photo" && mime == "image/jpeg";
         if !known || data.is_empty() || data.len() > MAX_MEDIA {
             return Err(Error::Refused("That file cannot be saved."));
         }
@@ -169,14 +163,6 @@ impl Store {
             "INSERT INTO media (day, kind, mime, data) VALUES (?1, ?2, ?3, ?4)",
             params![day.0, kind, mime, data],
         )?;
-        if kind == "recording" {
-            self.0.execute(
-                "DELETE FROM media WHERE kind = 'recording'
-                   AND id <> (SELECT MIN(id) FROM media WHERE kind = 'recording')
-                   AND id NOT IN (SELECT id FROM media WHERE kind = 'recording' ORDER BY id DESC LIMIT ?1)",
-                [LATEST_RECORDINGS],
-            )?;
-        }
         Ok(())
     }
 
@@ -254,23 +240,6 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_first_and_the_latest_recordings() {
-        let s = store();
-        for d in 0..20 {
-            s.save_media(Day(d), "recording", "audio/webm", &[d as u8])
-                .unwrap();
-        }
-        let days: Vec<i32> = s
-            .media("recording")
-            .unwrap()
-            .iter()
-            .map(|m| m.day)
-            .collect();
-        assert_eq!(days.len(), 15);
-        assert_eq!((days[0], days[1], days[14]), (0, 6, 19));
-    }
-
-    #[test]
     fn photos_come_back_unchanged_and_can_be_deleted() {
         let s = store();
         s.save_media(Day(4), "photo", "image/jpeg", &[1, 2, 3])
@@ -286,7 +255,9 @@ mod tests {
     fn refuses_unknown_files_and_a_fourth_quest() {
         let s = store();
         assert!(s.save_media(Day(4), "photo", "text/html", &[1]).is_err());
-        assert!(s.save_media(Day(4), "other", "audio/webm", &[1]).is_err());
+        assert!(s
+            .save_media(Day(4), "recording", "audio/webm", &[1])
+            .is_err());
         assert!(s.save_media(Day(4), "photo", "image/jpeg", &[]).is_err());
         let four = Profile {
             quests: vec!["a".into(); 4],
