@@ -4,10 +4,11 @@ test("save, change something, restore, and refuse a bad file", async ({ app, pag
   await page.getByRole("button", { name: "Set done" }).click();
   await expect(page.getByRole("timer")).toBeVisible();
   await app.tab("You");
+  await page.getByRole("button", { name: "Add a day" }).click();
   await page.getByLabel("What is it?").fill("the big day");
   await page.getByLabel("Date").fill("2026-12-31");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+  await expect(page.getByText("the big day, 31 Dec 2026")).toBeVisible();
   await page.getByRole("button", { name: "Save a backup" }).click();
   const message = page.getByText(/^Saved to/);
   await expect(message).toBeVisible();
@@ -18,6 +19,7 @@ test("save, change something, restore, and refuse a bad file", async ({ app, pag
   await expect(page.getByText("Set 1 of 3")).toBeVisible();
 
   await app.tab("You");
+  await page.getByRole("button", { name: "Change the day" }).click();
   await page.getByLabel("What is it?").fill("something else");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByLabel("Add a photo").setInputFiles("app-icon.png");
@@ -30,7 +32,7 @@ test("save, change something, restore, and refuse a bad file", async ({ app, pag
   await page.getByRole("button", { name: "Replace" }).click();
   await expect(page.getByText("Your backup is back.")).toBeVisible();
   await expect(page.getByRole("img", { name: /posture photo/ })).toHaveCount(0);
-  await expect(page.getByLabel("What is it?")).toHaveValue("the big day");
+  await expect(page.getByText("the big day, 31 Dec 2026")).toBeVisible();
   await app.tab("Train");
   await expect(page.getByText("Set 2 of 3")).toBeVisible();
 });

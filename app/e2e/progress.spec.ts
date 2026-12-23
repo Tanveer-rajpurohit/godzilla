@@ -7,10 +7,11 @@ test("shows days, a chart, and a countdown on the first screen", async ({ app, p
   await expect(page.getByText("0 of the last 84 days")).toBeVisible();
   await expect(page.getByLabel("Exercise")).toHaveValue("PushUp");
 
+  await page.getByRole("button", { name: "Add a day" }).click();
   await page.getByLabel("What is it?").fill("the big day");
   await page.getByLabel("Date").fill("2026-12-31");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+  await expect(page.getByText("the big day, 31 Dec 2026")).toBeVisible();
   await app.tab("Train");
   await expect(page.getByText("10 days to the big day")).toBeVisible();
 

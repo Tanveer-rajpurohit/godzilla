@@ -122,32 +122,55 @@ function Progress({ data }: { data: MeData }) {
 
 function Countdown({ data, busy, run }: { data: MeData; busy: boolean; run: Run<"me"> }) {
   const { profile } = data;
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.eventName);
   const [date, setDate] = useState(profile.eventDay === null ? "" : new Date(profile.eventDay * 86_400_000).toISOString().slice(0, 10));
-  const [saved, setSaved] = useState(false);
 
-  const save = async (e: FormEvent) => {
+  const save = async (eventName: string, eventDay: number | null) => {
+    if (await run("save_profile", { profile: { ...profile, eventName, eventDay } })) setEditing(false);
+  };
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    const eventDay = date ? Math.floor(Date.parse(date) / 86_400_000) : null;
-    setSaved(Boolean(await run("save_profile", { profile: { ...profile, eventName: name.trim(), eventDay } })));
+    void save(name.trim(), Math.floor(Date.parse(date) / 86_400_000));
+  };
+  const remove = () => {
+    setName("");
+    setDate("");
+    void save("", null);
   };
 
   return (
     <section className="block" aria-labelledby="countdown">
       <h2 id="countdown">Count down to a day</h2>
-      <form className="entry" onSubmit={save} onChange={() => setSaved(false)}>
-        <label>
-          What is it?
-          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="The wedding" />
-        </label>
-        <label>
-          Date
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <button type="submit" className="main" disabled={busy || (Boolean(date) && !name.trim())}>
-          {saved ? "Saved" : "Save"}
-        </button>
-      </form>
+      {editing ? (
+        <form className="fields" onSubmit={submit}>
+          <label>
+            What is it?
+            <input value={name} maxLength={60} required pattern=".*\S.*" onChange={(e) => setName(e.target.value)} placeholder="The wedding" />
+          </label>
+          <label>
+            Date
+            <input type="date" value={date} required onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <div className="pair">
+            <button type="submit" className="main" disabled={busy}>
+              Save
+            </button>
+            {profile.eventDay !== null && (
+              <button type="button" className="link" disabled={busy} onClick={remove}>
+                Remove
+              </button>
+            )}
+          </div>
+        </form>
+      ) : (
+        <>
+          <p>{profile.eventDay === null ? "It shows on the first screen, so you know how long you have." : `${profile.eventName}, ${showDay(profile.eventDay)}`}</p>
+          <button type="button" className="link" onClick={() => setEditing(true)}>
+            {profile.eventDay === null ? "Add a day" : "Change the day"}
+          </button>
+        </>
+      )}
     </section>
   );
 }
@@ -252,7 +275,7 @@ function Backup({ onRestored }: { onRestored: () => Promise<void> }) {
       <p>One file with everything: workouts, scores, photos and recordings. Keep a copy somewhere safe, and use it to move to a new phone or PC.</p>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-      <button type="button" className="main" onClick={() => attempt(async () => `Saved to ${await send("backup", {})}`)}>
+      <button type="button" className="second" onClick={() => attempt(async () => `Saved to ${await send("backup", {})}`)}>
         Save a backup
       </button>
       {file ? (
