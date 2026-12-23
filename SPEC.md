@@ -12,51 +12,61 @@ A goal is ticked only when its check passes.
   Check: `training.rs` and `tracking.rs` weekday tests, e2e `today.spec.ts`.
 - [x] **G2 Log a workout.** Log each set, with a rest timer that starts by itself.
   Check: e2e `log-workout.spec.ts`.
-- [ ] **G3 Show me how.** Every exercise has an animated stick figure, three short
-  form tips and a link to a real video. Sets, reps and rest are explained in one tap.
-  Check: e2e `exercise-guide.spec.ts`; every video link opened by hand before release.
+- [x] **G3 Show me how.** Every exercise has an animated stick figure, three short
+  form tips and a real video under four minutes that plays in the app. Sets, reps and rest
+  are explained in one tap.
+  Check: `exercises.test.ts`, e2e `exercise-guide.spec.ts`; every video played in the app
+  by a script on 2026-12-23.
 - [x] **G4 Gets harder by itself.** The next workout follows from the last ones.
   Check: `next_step` tests in `training.rs`.
-- [ ] **G5 Weight guard.** Warns when the weekly average drops more than 0.5 kg.
+- [x] **G5 Weight guard.** Warns when the weekly average drops more than 0.5 kg in a week,
+  or more than 1 kg below the first week.
   Check: weight tests in `tracking.rs`, e2e `weight.spec.ts`.
-- [ ] **G6 Protein.** Quick log of vegetarian foods against a daily target.
+- [x] **G6 Protein.** Quick log of vegetarian foods against a daily target.
   Check: protein tests in `tracking.rs`, e2e `food.spec.ts`.
-- [ ] **G7 Progress.** Charts, a streak, and a countdown to a date you choose.
+- [x] **G7 Progress.** Charts, a streak, and a countdown to a date you choose.
   Check: streak and countdown tests in `tracking.rs`, e2e `progress.spec.ts`.
-- [ ] **G8 Life reset.** A guided one-day reset, then a mission (1 year), a boss
+- [x] **G8 Life reset.** A guided one-day reset, then a mission (1 year), a boss
   (1 month) and 2 or 3 quests a day.
   Check: e2e `reset.spec.ts`.
-- [ ] **G9 Speak and be social.** Daily English speaking practice with a recording to
+- [x] **G9 Speak and be social.** Daily English speaking practice with a recording to
   play back, and social challenges that get harder step by step.
   Check: `social.rs`, e2e `speak.spec.ts`.
-- [ ] **G10 Straight posture.** A short strengthening routine on leg days, plus a
+- [x] **G10 Straight posture.** A short strengthening routine on leg days, plus a
   monthly side photo that never leaves the device.
   Check: posture tests in `training.rs`, e2e `posture.spec.ts`.
-- [ ] **G11 Think on the spot.** A random topic, 10 seconds to think, 1 minute to speak,
+- [x] **G11 Think on the spot.** A random topic, 10 seconds to think, 1 minute to speak,
   with the What, So what, Now what steps on screen.
   Check: drill tests in `social.rs`, e2e `on-the-spot.spec.ts`.
-- [ ] **G12 Before you walk in.** A one-minute card for entering a room or starting a
+- [x] **G12 Before you walk in.** A one-minute card for entering a room or starting a
   chat, one tap from the home screen.
   Check: e2e `walk-in.spec.ts`.
-- [ ] **G13 Backup.** Save everything to one file and restore it on another device.
+- [x] **G13 Backup.** Save everything to one file and restore it on another device.
   Check: Rust round-trip test, e2e `backup.spec.ts`.
 - [ ] **G14 Download and install.** The GitHub release has a signed Android APK and a
   Windows installer.
   Check: both installed from the release page and opened.
-- [ ] **G15 PC demo.** The app opens on a PC with sample data, separate from real data.
+- [x] **G15 PC demo.** `godzilla.exe --demo` opens on a PC with sample data, separate from real data.
   Check: e2e `demo.spec.ts`.
 
-- [ ] **G16 Courses with a score.** Four short courses (English, Think on the spot, Talk
+- [x] **G16 Courses with a score.** Four short courses (English, Think on the spot, Talk
   with people and girls, Fix your life), 29 chapters. Each has a lesson, an example, a
   real-life task and a copy button for its AI practice prompt. Paste the AI's reply back
   to save the score out of 10 and the mistakes.
   Check: `courses.test.ts`, e2e `course.spec.ts`.
+- [x] **G17 The week.** See every day's workout, and do a missed one today when it is safe.
+  Check: day rules in `training.rs`, e2e `week.spec.ts`.
 
 ## Rules
 
 ### Training (G1, G4)
 
-- Upper body on Mon, Wed, Fri. Legs and posture on Tue, Thu, Sat. Gentle on Sun.
+- Upper body on Mon, Wed, Fri. Legs, core and posture on Tue, Thu, Sat. Gentle on Sun.
+- Weekly pulling sets are at least equal to pushing sets, so the chest never outgrows the back.
+- One hard workout a day, never the same kind as yesterday, at most six hard days in a row.
+  When the usual workout breaks this rule, the day becomes easy by itself.
+- Any day can be looked at. A missed workout can move to today, but is never doubled up.
+- Every fourth week has one set less per exercise.
 - Bad day: one tap switches to one set of the first two moves. It keeps the streak and
   never changes the level.
 - Every set at the top number: harder next time.
