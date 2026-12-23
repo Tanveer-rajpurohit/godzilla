@@ -101,3 +101,25 @@ fn pain_stops_the_exercise_even_with_top_reps() {
     };
     assert_eq!(next_step(PUSH, &[hurt]), NextStep::Stop);
 }
+
+#[test]
+fn walk_days_have_the_posture_routine() {
+    for d in [Tue, Thu, Sat] {
+        let moves: Vec<_> = posture_routine(d).iter().map(|(e, _)| *e).collect();
+        assert_eq!(
+            moves,
+            [
+                Exercise::FaceDownYRaise,
+                Exercise::WallSlide,
+                Exercise::ChinTuck
+            ]
+        );
+    }
+}
+
+#[test]
+fn strength_and_rest_days_have_no_posture_routine() {
+    for d in [Mon, Wed, Fri, Sun] {
+        assert!(posture_routine(d).is_empty(), "{d:?}");
+    }
+}

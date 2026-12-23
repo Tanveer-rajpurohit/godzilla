@@ -8,6 +8,9 @@ pub enum Exercise {
     BackpackDeadlift,
     BackpackPress,
     Plank,
+    FaceDownYRaise,
+    WallSlide,
+    ChinTuck,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +51,11 @@ pub fn day_kind(_weekday: Weekday) -> DayKind {
 
 pub fn workout(_weekday: Weekday) -> Vec<(Exercise, Scheme)> {
     todo!("G1")
+}
+
+/// Short strengthening routine for walk days. Empty on other days.
+pub fn posture_routine(_weekday: Weekday) -> Vec<(Exercise, Scheme)> {
+    todo!("G10")
 }
 
 /// Decides the next workout from past sessions, oldest first.
