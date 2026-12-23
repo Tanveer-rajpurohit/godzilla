@@ -9,7 +9,7 @@ use body::Body;
 use godzilla_core::day::Day;
 use me::{Me, Media, Profile};
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         Mutex, MutexGuard, PoisonError,
@@ -163,6 +163,13 @@ fn downloads(app: &AppHandle, file: &DataFile) -> Option<PathBuf> {
     }
 }
 
+/// `std::fs::copy` also copies permissions, which shared folders on phones may refuse.
+fn copy(from: &Path, to: &Path) -> Result<()> {
+    let mut to = std::fs::File::create(to)?;
+    std::io::copy(&mut std::fs::File::open(from)?, &mut to)?;
+    Ok(())
+}
+
 /// Saves a backup in Downloads and returns where it is.
 #[tauri::command]
 fn backup(app: AppHandle, db: Db, file: State<DataFile>) -> Result<String> {
@@ -175,9 +182,7 @@ fn backup(app: AppHandle, db: Db, file: State<DataFile>) -> Result<String> {
     // Written next to the data first: shared folders on phones are not made for databases.
     let draft = file.0.with_extension("backup.sqlite");
     let _ = std::fs::remove_file(&draft);
-    let copied = open(&db)
-        .backup(&draft)
-        .and_then(|()| Ok(std::fs::copy(&draft, &to).map(drop)?));
+    let copied = open(&db).backup(&draft).and_then(|()| copy(&draft, &to));
     let _ = std::fs::remove_file(&draft);
     copied?;
     Ok(to.to_string_lossy().into_owned())
