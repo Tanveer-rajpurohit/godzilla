@@ -34,19 +34,3 @@ export const unit = (exercise: ExerciseId) =>
 export const isHeld = (exercise: ExerciseId) => held.has(exercise);
 
 export const kinds = { Upper: "Upper body", Legs: "Legs", Easy: "Easy Sunday" } as const;
-
-export const drills = {
-  CopySpeaker: ["Copy a speaker", "Play a one-minute clip and speak along with it, for 6 minutes."],
-  ThreeTwoOne: ["3-2-1 story", "Tell one story in 3 minutes, then 2, then 1."],
-  OnTheSpot: ["On the spot", "Pick a random topic, think for 10 seconds, speak for a minute. Do four."],
-  LookBack: ["Look back", "Record 2 minutes and compare it with your first recording."],
-} as const;
-
-export const challenges = [
-  "Make eye contact and greet someone",
-  "Ask a stranger a small question",
-  "Give an honest compliment",
-  "Keep a chat going for five minutes",
-  "Share your opinion in a group",
-  "Speak to a group for two minutes",
-] as const;
