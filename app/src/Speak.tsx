@@ -9,14 +9,13 @@ interface Props {
   today: Today;
   busy: boolean;
   run: Run<"today">;
-  onWalkIn: () => void;
   /** Tells the app a practice is running, so it asks before leaving. */
   onPractice: (on: boolean) => void;
 }
 
 const CLIPS = "https://www.youtube.com/results?search_query=one+minute+english+speech+with+subtitles";
 
-export function Speak({ today, busy, run, onWalkIn, onPractice }: Props) {
+export function Speak({ today, busy, run, onPractice }: Props) {
   const [id, setId] = useState<DrillId>(today.drill);
   const [phases, setPhases] = useState<Phase[]>();
   const [record, setRecord] = useState(true);
@@ -82,12 +81,7 @@ export function Speak({ today, busy, run, onWalkIn, onPractice }: Props) {
 
   return (
     <>
-      <div className="title">
-        <h1>Speaking</h1>
-        <button type="button" className="link" onClick={onWalkIn}>
-          Before you walk in
-        </button>
-      </div>
+      <h1>Speaking</h1>
       {note && <p role="alert">{note}</p>}
 
       {phases ? (

@@ -7,7 +7,7 @@ Confidence comes after action. Do the small scary thing often, and the fear drop
 | Day | English drill | Time |
 |---|---|---|
 | Mon, Thu | **Copy a speaker:** play a short clip and speak along with it, matching the rhythm | 6 min |
-| Tue, Fri | **3-2-1:** tell the same story in 3 minutes, then 2, then 1 | 6 min |
+| Tue, Fri | **3-2-1:** tell the same story in 3 minutes, then 2, then 1, then fix one weak sentence | 7 min |
 | Wed, Sat | **On the spot:** random topic, 10 seconds to think, speak for 1 minute. Four topics | 6 min |
 | Sun | **Look back:** record 2 minutes and compare with your first recording | 5 min |
 

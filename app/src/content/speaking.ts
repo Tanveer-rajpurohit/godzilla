@@ -31,6 +31,30 @@ export const topics = [
   "What a good friend does",
   "Explain your job to a ten-year-old",
   "One rule you would add to every meeting",
+  "A place you would go back to",
+  "What makes a good leader",
+  "Is it better to live in a city or a small town?",
+  "A habit that changed something for you",
+  "The best advice you ever got",
+  "Something you are proud of",
+  "Should everyone learn to cook?",
+  "A book or video that stayed with you",
+  "What you were like at school",
+  "How you relax after a hard day",
+  "Is money or time worth more?",
+  "A festival, to someone who has never seen it",
+  "Something small that annoys you",
+  "What you would tell yourself five years ago",
+  "A person who makes you laugh, and how",
+  "Is social media good for friendship?",
+  "The hardest thing you have learned",
+  "Your perfect Sunday",
+  "A problem you solved in a clever way",
+  "What makes a wedding fun",
+  "Tea or coffee? Convince me",
+  "Something old that is better than the new one",
+  "How to make a new person feel welcome",
+  "What confidence means to you",
 ];
 
 /** A few different topics, picked at random. */
@@ -47,13 +71,14 @@ export const drills: Record<DrillId, { name: string; how: string; phases: () => 
   },
   ThreeTwoOne: {
     name: "3-2-1 story",
-    how: "Tell one story three times: in 3 minutes, then 2, then 1. Each time you find the words faster.",
+    how: "Tell one story three times: in 3 minutes, then 2, then 1. Then fix one weak sentence.",
     phases: () => {
       const [topic] = pickTopics(1);
       return [
         { label: "Tell it in 3 minutes", seconds: 180, topic },
         { label: "Same story in 2 minutes", seconds: 120, topic },
         { label: "Same story in 1 minute", seconds: 60, topic },
+        { label: "Fix one weak sentence. Say it right three times", seconds: 60 },
       ];
     },
   },
