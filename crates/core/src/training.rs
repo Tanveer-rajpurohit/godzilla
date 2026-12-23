@@ -138,8 +138,24 @@ pub fn next_step(scheme: Scheme, history: &[Session]) -> NextStep {
     }
 }
 
+/// The hardest version of an exercise. The app names each level up to this one,
+/// in `app/src/content/levels.ts`.
+pub fn top_level(exercise: Exercise) -> u8 {
+    use Exercise::*;
+    match exercise {
+        PushUp => 3,
+        Dand | Plank | SidePlank => 2,
+        FaceDownYRaise => 1,
+        SunSalutation | WallSlide | ChinTuck => 0,
+        // One more kg in the bag each level.
+        BackpackRow | BackpackPress | BackpackDeadlift | BagCarry | Baithak | SplitSquat
+        | CalfRaise => 20,
+    }
+}
+
 /// The level reached after all past sessions, oldest first. Level 0 is the start.
-pub fn level(scheme: Scheme, history: &[Session]) -> u8 {
+pub fn level(exercise: Exercise, scheme: Scheme, history: &[Session]) -> u8 {
+    let top = top_level(exercise);
     let mut level: u8 = 0;
     let mut start = 0;
     for end in 1..=history.len() {
@@ -148,7 +164,7 @@ pub fn level(scheme: Scheme, history: &[Session]) -> u8 {
             continue;
         }
         match next_step(scheme, &history[start..end]) {
-            NextStep::Harder => level = level.saturating_add(1),
+            NextStep::Harder => level = (level + 1).min(top),
             NextStep::Easier => level = level.saturating_sub(1),
             NextStep::Same | NextStep::Stop => continue,
         }

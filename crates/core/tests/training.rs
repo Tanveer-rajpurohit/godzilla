@@ -167,17 +167,29 @@ fn other_days_have_no_posture_routine() {
 
 #[test]
 fn level_climbs_after_top_sets_and_starts_counting_again() {
-    assert_eq!(level(PUSH, &[]), 0);
-    assert_eq!(level(PUSH, &[did(&[8, 8, 8])]), 1);
-    assert_eq!(level(PUSH, &[did(&[8, 8, 8]), did(&[5, 5, 5])]), 1);
-    assert_eq!(level(PUSH, &[did(&[8, 8, 8]), did(&[8, 8, 8])]), 2);
+    assert_eq!(level(Exercise::PushUp, PUSH, &[]), 0);
+    assert_eq!(level(Exercise::PushUp, PUSH, &[did(&[8, 8, 8])]), 1);
+    assert_eq!(
+        level(Exercise::PushUp, PUSH, &[did(&[8, 8, 8]), did(&[5, 5, 5])]),
+        1
+    );
+    assert_eq!(
+        level(Exercise::PushUp, PUSH, &[did(&[8, 8, 8]), did(&[8, 8, 8])]),
+        2
+    );
 }
 
 #[test]
 fn level_drops_after_two_short_days_but_never_below_the_start() {
     let short = || did(&[4, 4, 3]);
-    assert_eq!(level(PUSH, &[did(&[8, 8, 8]), short(), short()]), 0);
-    assert_eq!(level(PUSH, &[short(), short(), short()]), 0);
+    assert_eq!(
+        level(Exercise::PushUp, PUSH, &[did(&[8, 8, 8]), short(), short()]),
+        0
+    );
+    assert_eq!(
+        level(Exercise::PushUp, PUSH, &[short(), short(), short()]),
+        0
+    );
 }
 
 #[test]
@@ -186,5 +198,14 @@ fn a_painful_day_never_raises_the_level() {
         pain: true,
         ..did(&[8, 8, 8])
     };
-    assert_eq!(level(PUSH, &[hurt]), 0);
+    assert_eq!(level(Exercise::PushUp, PUSH, &[hurt]), 0);
+}
+
+#[test]
+fn a_level_stops_at_the_top_so_one_drop_is_always_felt() {
+    let mut history: Vec<Session> = (0..9).map(|_| did(&[8, 8, 8])).collect();
+    assert_eq!(level(Exercise::PushUp, PUSH, &history), 3);
+    history.push(did(&[4, 4, 3]));
+    history.push(did(&[4, 4, 3]));
+    assert_eq!(level(Exercise::PushUp, PUSH, &history), 2);
 }
