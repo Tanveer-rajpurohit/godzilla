@@ -1,3 +1,5 @@
+use crate::day::Weekday;
+
 /// Levels run from 1 (easiest) to this.
 pub const TOP_LEVEL: u8 = 6;
 
@@ -12,4 +14,17 @@ pub struct Attempt {
 /// Picks the next challenge level from past attempts, oldest first.
 pub fn next_level(_history: &[Attempt]) -> u8 {
     todo!("G9")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Drill {
+    CopySpeaker,
+    ThreeTwoOne,
+    OnTheSpot,
+    LookBack,
+}
+
+/// The English drill for a day of the week.
+pub fn drill(_weekday: Weekday) -> Drill {
+    todo!("G9, G11")
 }

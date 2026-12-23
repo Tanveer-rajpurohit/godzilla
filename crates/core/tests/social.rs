@@ -1,3 +1,4 @@
+use godzilla_core::day::Weekday::*;
 use godzilla_core::social::*;
 
 fn did(level: u8, fear: u8) -> Attempt {
@@ -51,4 +52,19 @@ fn never_goes_past_the_ends() {
     assert_eq!(next_level(&[skipped(1), skipped(1)]), 1);
     let top = did(TOP_LEVEL, 0);
     assert_eq!(next_level(&[top, top, top]), TOP_LEVEL);
+}
+
+#[test]
+fn each_day_has_its_english_drill() {
+    for (d, want) in [
+        (Mon, Drill::CopySpeaker),
+        (Tue, Drill::ThreeTwoOne),
+        (Wed, Drill::OnTheSpot),
+        (Thu, Drill::CopySpeaker),
+        (Fri, Drill::ThreeTwoOne),
+        (Sat, Drill::OnTheSpot),
+        (Sun, Drill::LookBack),
+    ] {
+        assert_eq!(drill(d), want, "{d:?}");
+    }
 }
