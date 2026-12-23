@@ -31,7 +31,8 @@ Black text on the red fails (2.5), so text on red is always bone.
 
 ## Layout
 
-Five tabs: Train, Speak, Learn, Eat, You. One job is on screen at a time, and finishing it
+Five tabs: Train, Speak, Learn, Eat, You. On a phone they sit at the bottom as icon and word, and a
+red tile slides to the open one. A button is only on screen when pressing it does something. One job is on screen at a time, and finishing it
 offers the next one.
 
     phone                    desktop

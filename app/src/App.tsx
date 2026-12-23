@@ -7,14 +7,14 @@ import { Eat } from "./Eat";
 import { Learn } from "./Learn";
 import { Me } from "./Me";
 import { Speak } from "./Speak";
+import { type Tab, TabIcon } from "./TabIcon";
 import { Train } from "./Train";
 import { useScreen } from "./useScreen";
 
 const FULL_HEIGHT_DAYS = 30;
 /** Past midnight the app waits until it has been left alone this long. */
 const IDLE_MS = 10 * 60_000;
-const tabs = ["Train", "Speak", "Learn", "Eat", "You"] as const;
-type Tab = (typeof tabs)[number];
+const tabs: Tab[] = ["Train", "Speak", "Learn", "Eat", "You"];
 
 export function App() {
   const { data: today, error, busy, run, reload } = useScreen("today");
@@ -81,9 +81,10 @@ export function App() {
   return (
     <div className="app" data-tab={tab}>
       <Sky today={today} />
-      <nav aria-label="Main">
+      <nav aria-label="Main" style={{ "--at": tabs.indexOf(tab) } as CSSProperties}>
         {tabs.map((name) => (
           <button key={name} type="button" aria-current={name === tab ? "page" : undefined} onClick={() => open(name)}>
+            <TabIcon name={name} />
             {name}
           </button>
         ))}
@@ -92,7 +93,7 @@ export function App() {
         {demo && <p className="quiet demo">Demo with sample data. Nothing here touches your real data.</p>}
         {error && <p role="alert">{error}</p>}
         {tab === "Train" && <Train today={today} busy={busy} run={run} restUntil={restUntil} setRestUntil={setRestUntil} onOpen={open} />}
-        {tab === "Speak" && <Speak today={today} busy={busy} run={run} onWalkIn={() => setWalking(true)} onPractice={setPractising} />}
+        {tab === "Speak" && <Speak today={today} busy={busy} run={run} onPractice={setPractising} />}
         {tab === "Learn" && <Learn />}
         {tab === "Eat" && <Eat />}
         {tab === "You" && <Me onChange={reload} />}
