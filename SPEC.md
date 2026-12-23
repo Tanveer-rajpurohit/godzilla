@@ -8,7 +8,7 @@ It works offline, needs no account, and keeps all data on the device.
 
 A goal is ticked only when its check passes.
 
-- [x] **G1 Today.** Opening the app shows today's workout and quests.
+- [x] **G1 Today.** Opening the app shows today's workout, and your own quests once you set them.
   Check: `training.rs` and `tracking.rs` weekday tests, e2e `today.spec.ts`.
 - [x] **G2 Log a workout.** Log each set, with a rest timer that starts by itself.
   Check: e2e `log-workout.spec.ts`.
@@ -29,33 +29,27 @@ A goal is ticked only when its check passes.
 - [x] **G8 Life reset.** A guided one-day reset, then a mission (1 year), a boss
   (1 month) and 2 or 3 quests a day.
   Check: e2e `reset.spec.ts`.
-- [x] **G9 Speak and be social.** Daily English speaking practice with a recording to
-  play back, and social challenges that get harder step by step.
-  Check: `social.rs`, e2e `speak.spec.ts`.
 - [x] **G10 Straight posture.** A short strengthening routine on leg days, plus a
   monthly side photo that never leaves the device.
   Check: posture tests in `training.rs`, e2e `posture.spec.ts`.
-- [x] **G11 Think on the spot.** A random topic, 10 seconds to think, 1 minute to speak,
-  with the What, So what, Now what steps on screen.
-  Check: drill tests in `social.rs`, e2e `on-the-spot.spec.ts`.
-- [x] **G12 Before you walk in.** A one-minute card for entering a room or starting a
-  chat, one tap from the home screen.
-  Check: e2e `walk-in.spec.ts`.
 - [x] **G13 Backup.** Save everything to one file and restore it on another device.
   Check: Rust round-trip test, e2e `backup.spec.ts`.
 - [ ] **G14 Download and install.** The GitHub release has a signed Android APK and a
   Windows installer.
   Check: both installed from the release page and opened.
+- [ ] **G18 Updates.** When a newer version is on GitHub, the app says so. One tap installs it on
+  Windows, or downloads it on a phone.
+  Check: `update.test.ts`, e2e `update.spec.ts`, and one real update on Windows.
 - [x] **G15 PC demo.** `godzilla.exe --demo` opens on a PC with sample data, separate from real data.
   Check: e2e `demo.spec.ts`.
 
-- [x] **G16 Courses with a score.** Four short courses (English, Think on the spot, Talk
-  with people and girls, Fix your life), 29 chapters. Each has a lesson, an example, a
-  real-life task and a copy button for its AI practice prompt. Paste the AI's reply back
-  to save the score out of 10 and the mistakes.
-  Check: `courses.test.ts`, e2e `course.spec.ts`.
 - [x] **G17 The week.** See every day's workout, and do a missed one today when it is safe.
   Check: day rules in `training.rs`, e2e `week.spec.ts`.
+
+Removed on 2026-12-23 at the owner's request: G9 speaking practice, G11 think on the spot, G12 the
+walk-in card and G16 courses. Practice happens by voice in Claude
+instead. The last version with them has the git tag `with-learn-and-speak`. Days that counted
+because of them still count.
 
 ## Rules
 
@@ -85,46 +79,14 @@ A goal is ticked only when its check passes.
 
 - One quest done keeps the day. An unfinished today does not break the streak.
 
-### Social challenges (G9)
-
-| Level | Challenge |
-|---|---|
-| 1 | Make eye contact and greet someone |
-| 2 | Ask a stranger a small question |
-| 3 | Give an honest compliment |
-| 4 | Keep a chat going for five minutes |
-| 5 | Share your opinion in a group |
-| 6 | Speak in front of a group for two minutes |
-
-- After each one, rate the fear from 0 to 10.
-- Three in a row done at this level with fear 4 or less: move up.
-- Two skipped in a row: move down one level.
-
-### English practice (G9, G11)
-
-- Mon, Thu: copy a speaker. Tue, Fri: 3-2-1. Wed, Sat: on the spot. Sun: look back.
-- Details and reasons are in [docs/SPEAKING.md](docs/SPEAKING.md).
-- Recordings stay on the device and can be deleted.
-- The app has no AI inside, so no key and no cost. Practice happens in an AI app with the
-  chapter's prompt, and the pasted reply is read on the device.
-
-### Courses (G16)
-
-- Five lines worth 0 to 2 points each make the score out of 10.
-- A chapter is passed at 7 out of 10 and with its real-life task done. Retries are free.
-- Mistakes go to one list and come back for review after 1, 3 and 7 days.
-- A reply without a valid score is refused with a hint, and nothing is saved.
-- Lessons are our own words. Books are named as inspiration and never copied.
-
 ## Edge cases
 
 - First run with no data: show the first workout, not an empty screen.
 - App closed in the middle of a workout: logged sets are still there.
 - Missed days: carry on from where you were, with no punishment.
-- Microphone refused: practice still works without recording.
 - Damaged or newer backup file: refuse it, say why, keep the current data.
 - Reduced motion on: the stick figure shows start and end positions instead.
 
 ## Out of scope for version 1
 
-Accounts, cloud sync, iPhone, a gym programme, calorie counting, AI built into the app.
+Speaking and courses, accounts, cloud sync, iPhone, a gym programme, calorie counting, AI built into the app.

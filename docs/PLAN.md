@@ -17,7 +17,8 @@ Not chosen: Dioxus. It is almost all Rust, but has fewer ready-made animation to
 |---|---|
 | `tauri`, `tauri-build`, `@tauri-apps/cli`, `@tauri-apps/api` | App shell and the bridge to Rust |
 | `rusqlite` (bundled SQLite) | Storage |
-| `tauri-plugin-opener` | Open YouTube and Claude in the browser |
+| `tauri-plugin-opener` | Open YouTube and the releases page in the browser |
+| `tauri-plugin-updater` | Install a new version on Windows with one tap |
 | `serde`, `serde_json` | Pass data to the screens, write backups |
 | `react`, `react-dom`, `@types/react`, `@types/react-dom` | Screens |
 | `vite`, `@vitejs/plugin-react`, `typescript` | Build and type checks |
@@ -43,7 +44,7 @@ opening the real app.
 3. Design direction, then the Today screen
 4. Workout logging, rest timer, stick figures
 5. Weight, food and progress
-6. Life reset, quests, posture, courses, speaking and social practice
+6. Life reset, quests and posture
 7. PC demo, then the signed APK and Windows installer on GitHub Releases
 
 ## If the repo ever goes public

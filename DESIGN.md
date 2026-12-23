@@ -31,7 +31,7 @@ Black text on the red fails (2.5), so text on red is always bone.
 
 ## Layout
 
-Five tabs: Train, Speak, Learn, Eat, You. On a phone they sit at the bottom as icon and word, and a
+Three tabs: Train, Eat, You. On a phone they sit at the bottom as icon and word, and a
 red tile slides to the open one. A button is only on screen when pressing it does something. One job is on screen at a time, and finishing it
 offers the next one.
 
@@ -57,5 +57,5 @@ poster has no rounded shapes.
 
 ## Art
 
-The monster and icon are cut from Godzilla Minus One key art, for private use only.
-Replace both before the repo or the app is ever made public.
+The monster and icon are cut from Godzilla Minus One key art, for personal use.
+They belong to Toho and are not covered by any licence of this repo.
