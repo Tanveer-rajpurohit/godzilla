@@ -19,7 +19,7 @@ export function Dialog({ title, onClose, children }: Props) {
     <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <div className="title">
         <h2>{title}</h2>
-        <button type="button" className="link" onClick={onClose}>
+        <button type="button" className="link" data-back onClick={onClose}>
           Close
         </button>
       </div>
