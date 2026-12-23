@@ -1,0 +1,12 @@
+/target
+node_modules/
+dist/
+# secrets and signing keys never go in git
+.env*
+*.jks
+*.keystore
+keystore.properties
+# personal data and backups never go in git
+*.sqlite
+*.sqlite-*
+/backups/
