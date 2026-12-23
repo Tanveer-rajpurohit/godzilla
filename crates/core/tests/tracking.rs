@@ -40,6 +40,21 @@ fn exactly_half_a_kilo_is_still_steady() {
 }
 
 #[test]
+fn a_slow_loss_is_caught_too() {
+    // 0.4 kg a week never looks like much from one week to the next.
+    let log: Vec<_> = (0..8).map(|i| w(i * 7, 60.0 - 0.4 * i as f32)).collect();
+    assert_eq!(status(Day(14), &log[..3]), WeightStatus::Steady);
+    assert_eq!(status(Day(21), &log[..4]), WeightStatus::Dropping);
+    assert_eq!(status(Day(49), &log), WeightStatus::Dropping);
+}
+
+#[test]
+fn one_kilo_below_the_start_is_still_steady() {
+    let log = [w(0, 60.0), w(20, 59.0), w(28, 59.0)];
+    assert_eq!(status(Day(28), &log), WeightStatus::Steady);
+}
+
+#[test]
 fn one_low_morning_is_not_a_warning() {
     let log = [w(2, 60.0), w(6, 60.0), w(9, 60.0), w(11, 60.0), w(13, 59.0)];
     assert_eq!(status(Day(14), &log), WeightStatus::Steady);
