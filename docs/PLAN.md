@@ -1,0 +1,51 @@
+# Build plan
+
+## Stack
+
+| Part | Choice | Why |
+|---|---|---|
+| Rules | Rust, `crates/core`, no packages | Same behaviour on phone and PC, tests run in seconds |
+| App shell | Tauri 2 | One codebase for Windows and Android |
+| Screens | React, TypeScript, Vite | Best tools for the motion this app needs |
+| Storage | SQLite on the device | Offline, one file, easy to back up |
+
+Not chosen: Dioxus. It is almost all Rust, but has fewer ready-made animation tools.
+
+## Packages waiting for approval
+
+None of these are installed yet.
+
+| Package | Why |
+|---|---|
+| `tauri`, `tauri-build`, `@tauri-apps/cli`, `@tauri-apps/api` | App shell and the bridge to Rust |
+| `rusqlite` (bundled SQLite) | Storage |
+| `serde`, `serde_json` | Pass data to the screens, write backups |
+| `react`, `react-dom`, `@types/react`, `@types/react-dom` | Screens |
+| `vite`, `@vitejs/plugin-react`, `typescript` | Build and type checks |
+| `gsap` | Stick figure and screen motion |
+| `vitest`, `@playwright/test` | Screen tests and e2e tests |
+
+Tools for the app build: Microsoft C++ Build Tools, Android Studio with SDK and NDK.
+
+## Folders
+
+    crates/core/    rules, no UI and no storage (exists)
+    app/            React screens (step 3)
+    app/src-tauri/  Tauri shell, storage, commands (step 2)
+    docs/           plan and training guide
+
+## Build order
+
+1. Core rules: make the tests in `crates/core/tests` pass
+2. Storage and backup
+3. Design direction, then the Today screen
+4. Workout logging, rest timer, stick figures
+5. Weight, food and progress
+6. Life reset, quests, speaking and social practice
+7. PC demo, then the signed APK and Windows installer on GitHub Releases
+
+## Before the repo goes public
+
+- Replace any Godzilla film art and review the name: both belong to Toho.
+- Check the full git history for personal data and keys.
+- Android signing key lives only in GitHub secrets and one offline copy.
