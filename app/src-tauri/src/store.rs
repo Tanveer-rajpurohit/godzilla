@@ -3,7 +3,7 @@
 
 use godzilla_core::{
     day::{Day, Weekday},
-    quests, social,
+    quests,
     training::{self, DayKind, Exercise, NotToday, Scheme, Session},
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -68,10 +68,6 @@ pub struct Today {
     pub streak: u32,
     pub minimum: bool,
     pub items: Vec<Item>,
-    pub drill: String,
-    pub spoke: bool,
-    pub social_level: u8,
-    pub social_done: Option<bool>,
     pub event: Option<Event>,
     pub quests: Vec<Quest>,
     /// Fewer sets this week, to recover.
@@ -199,21 +195,11 @@ impl Store {
             (false, true) => Some("chosen"),
             (false, false) => Some("rest"),
         };
-        let attempts = self.attempts(day)?;
         Ok(Today {
             kind: format!("{:?}", training::day_kind(weekday)),
             streak: quests::streak(day, &self.active_days(day)?),
             minimum,
             items,
-            drill: format!("{:?}", social::drill(day.weekday())),
-            spoke: self.has("spoke_days WHERE day = ?1", params![day.0])?,
-            social_level: social::next_level(&attempts),
-            social_done: self
-                .0
-                .query_row("SELECT done FROM social WHERE day = ?1", [day.0], |r| {
-                    r.get(0)
-                })
-                .optional()?,
             event: self.event(day)?,
             quests: self.quests(day)?,
             light,
@@ -390,22 +376,6 @@ impl Store {
         self.switch_day("minimum_days", day, on)
     }
 
-    pub fn set_spoke(&self, day: Day, on: bool) -> Result<()> {
-        self.switch_day("spoke_days", day, on)
-    }
-
-    pub fn log_social(&self, day: Day, done: bool, fear: u8) -> Result<()> {
-        if fear > 10 {
-            return Err(Error::Refused("Rate the fear from 0 to 10."));
-        }
-        let level = social::next_level(&self.attempts(day)?);
-        self.0.execute(
-            "INSERT OR REPLACE INTO social (day, level, done, fear) VALUES (?1, ?2, ?3, ?4)",
-            params![day.0, level, done, fear],
-        )?;
-        Ok(())
-    }
-
     fn switch_day(&self, table: &'static str, day: Day, on: bool) -> Result<()> {
         let sql = if on {
             format!("INSERT OR IGNORE INTO {table} (day) VALUES (?1)")
@@ -462,21 +432,8 @@ impl Store {
             .collect()
     }
 
-    fn attempts(&self, before: Day) -> Result<Vec<social::Attempt>> {
-        let mut q = self
-            .0
-            .prepare_cached("SELECT level, done, fear FROM social WHERE day < ?1 ORDER BY day")?;
-        let rows = q.query_map([before.0], |r| {
-            Ok(social::Attempt {
-                level: r.get(0)?,
-                done: r.get(1)?,
-                fear: r.get(2)?,
-            })
-        })?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
-    }
-
     /// Days with at least one quest done. Training counts once the bare minimum is met.
+    /// Speaking left the app, but days that counted because of it still do.
     pub(crate) fn active_days(&self, until: Day) -> Result<Vec<Day>> {
         let mut q = self.0.prepare_cached(
             "SELECT day, 1 FROM spoke_days WHERE day <= ?1
@@ -745,25 +702,13 @@ mod tests {
     }
 
     #[test]
-    fn speaking_or_a_social_win_also_keeps_the_streak() {
+    fn old_speaking_days_still_keep_the_streak() {
         let s = store();
-        s.set_spoke(MON, true).unwrap();
-        s.log_social(TUE, true, 5).unwrap();
+        s.0.execute_batch(
+            "INSERT INTO spoke_days VALUES (4); INSERT INTO social VALUES (5, 1, 1, 5);",
+        )
+        .unwrap();
         assert_eq!(s.today(TUE).unwrap().streak, 2);
-        s.log_social(TUE, false, 5).unwrap();
-        assert_eq!(s.today(TUE).unwrap().social_done, Some(false));
-        s.set_spoke(MON, false).unwrap();
-        assert_eq!(s.today(TUE).unwrap().streak, 0);
-        assert!(s.log_social(TUE, true, 11).is_err());
-    }
-
-    #[test]
-    fn social_level_climbs_across_days() {
-        let s = store();
-        for d in 4..7 {
-            s.log_social(Day(d), true, 3).unwrap();
-        }
-        assert_eq!(s.today(Day(7)).unwrap().social_level, 2);
     }
 
     #[test]
@@ -780,7 +725,7 @@ mod tests {
 
         let s = Store::open(&path).unwrap();
         assert_eq!(s.today(MON).unwrap().items[0].done, [5]);
-        assert!(s.learning(MON).unwrap().chapters.is_empty());
+        assert!(s.body(MON).unwrap().weights.is_empty());
         drop(s);
         let copy = Connection::open(dir.join("godzilla.before-v3.sqlite")).unwrap();
         assert_eq!(version(&copy).unwrap(), 1);

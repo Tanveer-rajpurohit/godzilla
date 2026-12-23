@@ -1,13 +1,12 @@
 mod backup;
+mod base64;
 mod body;
 mod demo;
-mod learning;
 mod me;
 mod store;
 
 use body::Body;
 use godzilla_core::day::Day;
-use learning::{Learning, Reply};
 use me::{Me, Media, Profile};
 use std::{
     path::PathBuf,
@@ -20,6 +19,8 @@ use std::{
 use store::{Error, Result, Store, Today, WeekDay};
 use tauri::{ipc, AppHandle, Manager, State, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
+
+const RELEASES: &str = "https://github.com/Tanveer-rajpurohit/godzilla/releases";
 
 type Db<'a> = State<'a, Mutex<Store>>;
 
@@ -40,12 +41,6 @@ fn change(db: &Db, day: i32, f: impl FnOnce(&Store, Day) -> Result<()>) -> Resul
     let store = open(db);
     f(&store, Day(day))?;
     store.today(Day(day))
-}
-
-fn learn(db: &Db, day: i32, f: impl FnOnce(&Store, Day) -> Result<()>) -> Result<Learning> {
-    let store = open(db);
-    f(&store, Day(day))?;
-    store.learning(Day(day))
 }
 
 fn eat(db: &Db, day: i32, f: impl FnOnce(&Store, Day) -> Result<()>) -> Result<Body> {
@@ -101,42 +96,6 @@ fn set_minimum(db: Db, day: i32, on: bool) -> Result<Today> {
 }
 
 #[tauri::command]
-fn set_spoke(db: Db, day: i32, on: bool) -> Result<Today> {
-    change(&db, day, |s, d| s.set_spoke(d, on))
-}
-
-#[tauri::command]
-fn log_social(db: Db, day: i32, done: bool, fear: u8) -> Result<Today> {
-    change(&db, day, |s, d| s.log_social(d, done, fear))
-}
-
-#[tauri::command]
-fn learning(db: Db, day: i32) -> Result<Learning> {
-    learn(&db, day, |_, _| Ok(()))
-}
-
-#[tauri::command]
-fn save_result(
-    db: Db,
-    day: i32,
-    course: String,
-    chapter: String,
-    reply: Reply,
-) -> Result<Learning> {
-    learn(&db, day, |s, d| s.save_result(d, &course, &chapter, &reply))
-}
-
-#[tauri::command]
-fn set_task(db: Db, day: i32, course: String, chapter: String, on: bool) -> Result<Learning> {
-    learn(&db, day, |s, _| s.set_task(&course, &chapter, on))
-}
-
-#[tauri::command]
-fn review(db: Db, day: i32, id: i64, knew: bool) -> Result<Learning> {
-    learn(&db, day, |s, d| s.review(d, id, knew))
-}
-
-#[tauri::command]
 fn body(db: Db, day: i32) -> Result<Body> {
     eat(&db, day, |_, _| Ok(()))
 }
@@ -176,22 +135,10 @@ fn media(db: Db, kind: String) -> Result<Vec<Media>> {
     open(&db).media(&kind)
 }
 
-/// The file is the request body; its details are in the headers.
 #[tauri::command]
-fn save_media(db: Db, request: ipc::Request) -> Result<()> {
-    const BAD: Error = Error::Refused("That file cannot be saved.");
-    let ipc::InvokeBody::Raw(data) = request.body() else {
-        return Err(BAD);
-    };
-    let header = |name: &str| {
-        request
-            .headers()
-            .get(name)
-            .and_then(|v| v.to_str().ok())
-            .ok_or(BAD)
-    };
-    let day = header("day")?.parse().map_err(|_| BAD)?;
-    open(&db).save_media(Day(day), header("kind")?, header("mime")?, data)
+fn save_media(db: Db, day: i32, kind: String, mime: String, data: String) -> Result<()> {
+    let data = base64::decode(&data).ok_or(Error::Refused("That file cannot be saved."))?;
+    open(&db).save_media(Day(day), &kind, &mime, &data)
 }
 
 #[tauri::command]
@@ -204,40 +151,48 @@ fn delete_media(db: Db, id: i64) -> Result<()> {
     open(&db).delete_media(id)
 }
 
+/// Where backups go. On Android the app's own folder is hidden and is deleted with the app,
+/// so use the Downloads folder that everyone can see.
+fn downloads(app: &AppHandle, file: &DataFile) -> Option<PathBuf> {
+    if std::env::var_os("GODZILLA_DATA_DIR").is_some() {
+        Some(file.0.with_file_name(""))
+    } else if cfg!(target_os = "android") {
+        Some(PathBuf::from("/storage/emulated/0/Download"))
+    } else {
+        app.path().download_dir().ok()
+    }
+}
+
 /// Saves a backup in Downloads and returns where it is.
 #[tauri::command]
 fn backup(app: AppHandle, db: Db, file: State<DataFile>) -> Result<String> {
-    let dir = match std::env::var_os("GODZILLA_DATA_DIR") {
-        Some(_) => file.0.with_file_name(""),
-        None => app
-            .path()
-            .download_dir()
-            .map_err(|_| Error::Refused("Could not find your Downloads folder."))?,
-    };
+    let dir =
+        downloads(&app, &file).ok_or(Error::Refused("Could not find your Downloads folder."))?;
     let seconds = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     let to = dir.join(format!("godzilla-backup-{seconds}.godzilla"));
-    open(&db).backup(&to)?;
+    // Written next to the data first: shared folders on phones are not made for databases.
+    let draft = file.0.with_extension("backup.sqlite");
+    let _ = std::fs::remove_file(&draft);
+    let copied = open(&db)
+        .backup(&draft)
+        .and_then(|()| Ok(std::fs::copy(&draft, &to).map(drop)?));
+    let _ = std::fs::remove_file(&draft);
+    copied?;
     Ok(to.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
-fn restore(db: Db, file: State<DataFile>, request: ipc::Request) -> Result<()> {
-    let ipc::InvokeBody::Raw(data) = request.body() else {
-        return Err(Error::Refused("Choose a backup file first."));
-    };
-    open(&db).restore(&file.0, data)
+fn restore(db: Db, file: State<DataFile>, data: String) -> Result<()> {
+    let data = base64::decode(&data).ok_or(Error::Refused("Choose a backup file first."))?;
+    open(&db).restore(&file.0, &data)
 }
 
 /// Opens a page in the browser. Only the sites this app links to.
 #[tauri::command]
 fn open_link(app: AppHandle, url: String) -> Result<()> {
-    const SITES: [&str; 3] = [
-        "https://www.youtube.com/",
-        "https://claude.ai/",
-        "https://letters.thedankoe.com/",
-    ];
+    const SITES: [&str; 2] = [RELEASES, "https://www.youtube.com/"];
     if !SITES.iter().any(|site| url.starts_with(site)) {
         return Err(Error::Refused("That link is not allowed."));
     }
@@ -246,12 +201,40 @@ fn open_link(app: AppHandle, url: String) -> Result<()> {
         .map_err(|_| Error::Refused("Could not open your browser."))
 }
 
+/// Installs the newest version. A computer replaces the app and starts it again; a phone
+/// downloads the file and asks before installing.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<()> {
+    #[cfg(mobile)]
+    return open_link(app, format!("{RELEASES}/latest/download/Godzilla.apk"));
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_updater::UpdaterExt;
+        let failed = |e: tauri_plugin_updater::Error| {
+            eprintln!("update error: {e}");
+            Error::Refused("Could not update. Check your internet and try again.")
+        };
+        let update = app.updater().map_err(failed)?.check().await;
+        let Some(update) = update.map_err(failed)? else {
+            return Err(Error::Refused("You already have the newest version."));
+        };
+        update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(failed)?;
+        app.restart()
+    }
+}
+
 #[tauri::command]
 fn is_demo(demo: State<Demo>) -> bool {
     demo.on
 }
 
 fn setup(app: &mut tauri::App) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    #[cfg(desktop)]
+    app.handle()
+        .plugin(tauri_plugin_updater::Builder::new().build())?;
     let demo = std::env::args().any(|a| a == "--demo");
     // Tests and the demo use their own folder, away from real data.
     let own_folder = match std::env::var_os("GODZILLA_DATA_DIR") {
@@ -298,12 +281,6 @@ pub fn run() {
             undo_set,
             set_pain,
             set_minimum,
-            set_spoke,
-            log_social,
-            learning,
-            save_result,
-            set_task,
-            review,
             body,
             log_weight,
             log_food,
@@ -318,6 +295,7 @@ pub fn run() {
             backup,
             restore,
             open_link,
+            install_update,
             is_demo
         ])
         .run(tauri::generate_context!())
