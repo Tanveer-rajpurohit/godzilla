@@ -15,11 +15,14 @@ pub enum Weekday {
 
 impl Day {
     pub fn weekday(self) -> Weekday {
-        todo!("G1")
+        use Weekday::*;
+        const WEEK: [Weekday; 7] = [Mon, Tue, Wed, Thu, Fri, Sat, Sun];
+        // Day 0 was a Thursday, the fourth day of the week.
+        WEEK[(i64::from(self.0) + 3).rem_euclid(7) as usize]
     }
 
     /// Days left until `target`. Zero once the date has passed.
-    pub fn days_until(self, _target: Day) -> u32 {
-        todo!("G7")
+    pub fn days_until(self, target: Day) -> u32 {
+        (i64::from(target.0) - i64::from(self.0)).max(0) as u32
     }
 }
