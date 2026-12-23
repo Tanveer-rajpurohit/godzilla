@@ -1,16 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./app";
+
+const done = { name: "Set done" };
 
 test("log a set, rest by itself, then undo", async ({ page }) => {
-  await page.clock.install();
-  await page.goto("/");
   await page.getByRole("button", { name: "More" }).click();
-  await expect(page.getByRole("status")).toHaveText("6");
-  await page.getByRole("button", { name: "Set done" }).click();
+  await page.getByRole("button", done).click();
 
-  await expect(page.getByRole("timer")).toHaveText(/^(2:00|1:59)$/);
-  await page.clock.runFor(60_000);
-  await expect(page.getByRole("timer")).toHaveText(/^(1:00|0:59)$/);
-  await page.clock.runFor(61_000);
+  const timer = page.getByRole("timer");
+  await expect(timer).toHaveText(/^(2:00|1:59)$/);
+  expect(await timer.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await page.clock.runFor(121_000);
   await expect(page.getByText("Set 2 of 3")).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("6");
 
@@ -18,21 +17,53 @@ test("log a set, rest by itself, then undo", async ({ page }) => {
   await expect(page.getByText("Set 1 of 3")).toBeVisible();
 });
 
-test("the last set leads to the next exercise, and pain skips one", async ({ page }) => {
-  await page.goto("/");
-  for (let set = 1; set <= 3; set++) {
-    await page.getByRole("button", { name: "Set done" }).click();
-    await page.getByRole("button", { name: "Skip rest" }).click();
-  }
-  await expect(page.getByRole("heading", { name: "Backpack row" })).toBeVisible();
-  await page.getByRole("button", { name: /This hurts/ }).click();
-  await expect(page.getByRole("heading", { name: "Backpack press" })).toBeVisible();
-  await expect(page.getByText("Stopped because it hurt")).toBeVisible();
+test("sets are still there after closing the app in the middle", async ({ app, page }) => {
+  await page.getByRole("button", done).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await app.close();
+  const again = await app.open();
+  await expect(again.getByText("Set 2 of 3")).toBeVisible();
 });
 
-test("the rest timer fits inside the page", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Set done" }).click();
-  const overflow = await page.getByRole("timer").evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+test("finish a whole workout and go on to speaking", async ({ page }) => {
+  await page.getByRole("button", { name: /bare minimum/ }).click();
+  await page.getByRole("button", done).click();
+  await page.getByRole("button", { name: "Skip rest" }).click();
+  await expect(page.getByRole("heading", { name: "Backpack row" })).toBeVisible();
+  await page.getByRole("button", done).click();
+  await expect(page.getByRole("heading", { name: "Training done" })).toBeVisible();
+  await expect(page.getByText("day in a row")).toBeVisible();
+  await page.getByRole("button", { name: "Next: speaking" }).click();
+  await expect(page.getByRole("heading", { name: "Copy a speaker" })).toBeVisible();
+});
+
+test("holds are timed, and pain stops an exercise", async ({ page }) => {
+  for (const next of ["Backpack row", "Backpack press", "Dand", "Bag carry"]) {
+    await page.getByRole("button", { name: /This hurts/ }).click();
+    await expect(page.getByRole("heading", { name: next })).toBeVisible();
+  }
+  await expect(page.getByText("Stopped because it hurt")).toHaveCount(4);
+  await page.getByRole("button", { name: "Start timer" }).click();
+  await page.clock.runFor(23_000);
+  await expect(page.locator("output")).toHaveText(/^2[34]$/);
+  await page.getByRole("button", done).click();
+  await expect(page.getByRole("button", { name: "Undo last set of Bag carry" })).toBeVisible();
+});
+
+test("a workout that runs past midnight is not cut off", async ({ app }) => {
+  const page = await app.open({ date: "2026-12-21T23:58:00" });
+  await page.getByRole("button", done).click();
+  await page.clock.runFor(150_000);
+  await expect(page.getByText("Set 2 of 3")).toBeVisible();
+  await page.getByRole("button", done).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upper body" })).toBeVisible();
+  await page.clock.runFor(11 * 60_000);
+  await expect(page.getByRole("heading", { name: "Legs", exact: true })).toBeVisible();
+});
+
+test("a new day brings a new workout", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-22T08:00:00"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("heading", { name: "Legs", exact: true })).toBeVisible();
 });

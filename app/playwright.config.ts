@@ -1,13 +1,14 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+import type { Size } from "./e2e/app";
 
-// Uses the Edge already on the PC, so no browser download is needed.
-export default defineConfig({
+// These tests open the real Windows app. Build it first: pnpm tauri build --debug --no-bundle
+export default defineConfig<Size>({
   testDir: "e2e",
   fullyParallel: true,
-  use: { baseURL: "http://localhost:5173", channel: "msedge" },
+  workers: 4,
+  timeout: 45_000,
   projects: [
-    { name: "phone", use: { ...devices["Pixel 7"], channel: "msedge" } },
-    { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+    { name: "phone", use: { size: { width: 390, height: 844 } } },
+    { name: "desktop", use: { size: { width: 1280, height: 800 } } },
   ],
-  webServer: { command: "pnpm dev", url: "http://localhost:5173", reuseExistingServer: true },
 });
