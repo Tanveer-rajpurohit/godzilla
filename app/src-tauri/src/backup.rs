@@ -69,7 +69,6 @@ fn check(file: &Path) -> Result<()> {
     let day = godzilla_core::day::Day(0);
     store.today(day).map_err(|_| DAMAGED)?;
     store.week(day).map_err(|_| DAMAGED)?;
-    store.learning(day).map_err(|_| DAMAGED)?;
     store.body(day).map_err(|_| DAMAGED)?;
     store.me(day).map_err(|_| DAMAGED)?;
     store.media("photo").map_err(|_| DAMAGED)?;
