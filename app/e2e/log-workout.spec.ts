@@ -25,7 +25,7 @@ test("sets are still there after closing the app in the middle", async ({ app, p
   await expect(again.getByText("Set 2 of 3")).toBeVisible();
 });
 
-test("finish a whole workout and go on to speaking", async ({ page }) => {
+test("finish a whole workout and go on to food", async ({ page }) => {
   await page.getByRole("button", { name: /bare minimum/ }).click();
   await page.getByRole("button", done).click();
   await page.getByRole("button", { name: "Skip rest" }).click();
@@ -33,8 +33,8 @@ test("finish a whole workout and go on to speaking", async ({ page }) => {
   await page.getByRole("button", done).click();
   await expect(page.getByRole("heading", { name: "Training done" })).toBeVisible();
   await expect(page.getByText("day in a row")).toBeVisible();
-  await page.getByRole("button", { name: "Next: speaking" }).click();
-  await expect(page.getByRole("heading", { name: "Copy a speaker" })).toBeVisible();
+  await page.getByRole("button", { name: "Next: log your food" }).click();
+  await expect(page.getByRole("heading", { name: "Food and weight" })).toBeVisible();
 });
 
 test("holds are timed, and pain stops an exercise", async ({ app }) => {

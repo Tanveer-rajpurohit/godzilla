@@ -16,6 +16,8 @@ export interface Size {
 export class App {
   page!: Page;
   errors: string[] = [];
+  /** What GitHub says is the newest version. */
+  latest = "v0.0.1";
   private process?: ChildProcess;
   private browser?: Browser;
 
@@ -41,9 +43,10 @@ export class App {
       expect(page?.url()).toContain("tauri.localhost");
       this.page = page!;
     }).toPass({ timeout: 25_000 });
-    this.page.on("console", (m) => m.type() === "error" && !m.location().url.includes("youtube") && this.errors.push(m.text()));
+    this.page.on("console", (m) => m.type() === "error" && !/youtube|api\.github/.test(m.location().url) && this.errors.push(m.text()));
     this.page.on("pageerror", (e) => this.errors.push(e.message));
     await this.page.setViewportSize(this.size);
+    await this.page.route("https://api.github.com/**", (route) => route.fulfill({ json: { tag_name: this.latest } }));
     if (date) await this.page.clock.install({ time: new Date(date) });
     await this.page.reload();
     await expect(this.page.getByRole("navigation")).toBeVisible();

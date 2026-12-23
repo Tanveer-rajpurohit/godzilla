@@ -4,17 +4,12 @@ test("the first run shows today's workout", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Upper body" })).toBeVisible();
   await expect(page.getByText("days in a row")).toBeVisible();
   await expect(page.getByRole("list", { name: "Today's exercises" }).getByRole("listitem")).toHaveCount(6);
-  const quests = page.getByRole("list", { name: "Quests" });
-  await expect(quests.getByRole("listitem")).toHaveCount(2);
-  await quests.getByRole("button", { name: /Copy a speaker/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Speaking" })).toBeVisible();
+  await expect(page.getByRole("navigation").getByRole("button")).toHaveText(["Train", "Eat", "You"]);
 });
 
 test("every tab opens and fits the screen", async ({ app, page, size }) => {
   for (const [tab, heading] of [
     ["Train", "Upper body"],
-    ["Speak", "Speaking"],
-    ["Learn", "Courses"],
     ["Eat", "Food and weight"],
     ["You", "You"],
   ] as const) {
