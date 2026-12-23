@@ -11,8 +11,8 @@ const highest = (move: Move) =>
   Math.floor(
     Math.min(
       ...[0, 0.25, 0.5, 0.75, 1].flatMap((t) => {
-        const { head, arm, arm2 } = bodyAt(move, t);
-        return [head[1], arm[2][1] + (move.bag?.[1] ?? 0), arm2?.[2][1] ?? 100];
+        const { head, arm, arm2, leg } = bodyAt(move, t);
+        return [head[1], leg[1][1], leg[2][1], arm[2][1] + (move.bag?.[1] ?? 0), arm2?.[2][1] ?? 100];
       }),
       move.solid?.[1] ?? 100,
     ) - 12,
@@ -79,6 +79,7 @@ function Body({ move, t }: { move: Move; t: number }) {
         <circle cx={head[0]} cy={head[1]} r="7" />
       </g>
       {move.bag && <rect className="bag" x={hand[0] + bx} y={hand[1] + by} width={bw} height={bh} rx="3" />}
+      {move.both && arm2 && <rect className="bag" x={arm2[2][0] + bx} y={arm2[2][1] + by} width={bw} height={bh} rx="3" />}
       <g className="near">
         <polyline points={line(arm)} />
       </g>

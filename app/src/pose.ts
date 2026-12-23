@@ -22,6 +22,10 @@ export interface Move {
   elbow?: number;
   elbow2?: number;
   knee?: number;
+  /** A shorter back, for someone bent over and facing you. */
+  torso?: number;
+  /** The same thing in the other hand, such as two bottles. */
+  both?: boolean;
   /** A bag held in the hand: x and y from the hand, then width and height. */
   bag?: [number, number, number, number];
   /** Something solid: x, y, width, height. */
@@ -54,8 +58,8 @@ export const moves: Record<ExerciseId, Move> = {
     solid: [78, 80, 40, 20],
   },
   BackpackRow: {
-    start: { hip: [48, 60], lean: 62, foot: [58, 98], hand: [78, 77] },
-    end: { hip: [48, 60], lean: 62, foot: [58, 98], hand: [63, 61] },
+    start: { hip: [48, 60], lean: 62, foot: [58, 98], hand: [78, 77], hand2: [66, 74] },
+    end: { hip: [48, 60], lean: 62, foot: [58, 98], hand: [63, 61], hand2: [66, 74] },
     bag: [-9, 0, 18, 20],
     standing: true,
   },
@@ -115,6 +119,28 @@ export const moves: Record<ExerciseId, Move> = {
     elbow2: -1,
     solid: [30, -22, 100, 122],
   },
+  ReverseFly: {
+    start: { hip: [80, 55], lean: 0, foot: [88, 98], foot2: [72, 98], hand: [86, 72], hand2: [74, 72], head: [0, 3] },
+    end: { hip: [80, 55], lean: 0, foot: [88, 98], foot2: [72, 98], hand: [112, 36], hand2: [48, 36], head: [0, 3] },
+    torso: 12,
+    elbow: -1,
+    bag: [-3, -5, 6, 14],
+    both: true,
+  },
+  SideRaise: {
+    start: { hip: [80, 55], lean: 0, foot: [86, 98], foot2: [74, 98], hand: [93, 52], hand2: [67, 52] },
+    end: { hip: [80, 55], lean: 0, foot: [86, 98], foot2: [74, 98], hand: [113, 22], hand2: [47, 22] },
+    elbow: -1,
+    bag: [-3, -5, 6, 14],
+    both: true,
+  },
+  BackpackCurl: { start: stand({ hand: [86, 53] }), end: stand({ hand: [95, 27] }), bag: [-8, 0, 18, 18], standing: true },
+  ReverseCrunch: {
+    start: { hip: [80, 95], lean: -90, foot: [104, 97], hand: [77, 98] },
+    end: { hip: [79, 86], lean: -105, foot: [92, 50], hand: [77, 98] },
+    elbow: -1,
+    pace: 1.4,
+  },
   ChinTuck: {
     start: stand({ hip: [73, 54.1], foot: [73, 98], hand: [76, 54], head: [9, -8] }),
     end: stand({ hip: [73, 54.1], foot: [73, 98], hand: [76, 54], head: [1, -11] }),
@@ -143,9 +169,9 @@ export function bend(from: Point, target: Point, part: number, way: number): [Po
   ];
 }
 
-export function neckOf(pose: Pick<Pose, "hip" | "lean">): Point {
+export function neckOf(pose: Pick<Pose, "hip" | "lean">, torso = TORSO): Point {
   const a = (pose.lean * Math.PI) / 180;
-  return [pose.hip[0] + TORSO * Math.sin(a), pose.hip[1] - TORSO * Math.cos(a)];
+  return [pose.hip[0] + torso * Math.sin(a), pose.hip[1] - torso * Math.cos(a)];
 }
 
 /** The whole body at `t`, from 0 (start) to 1 (end). */
@@ -153,7 +179,7 @@ export function bodyAt(move: Move, t: number) {
   const { start, end } = move;
   const hip = mixPoint(start.hip, end.hip, t);
   const lean = mix(start.lean, end.lean, t);
-  const neck = neckOf({ hip, lean });
+  const neck = neckOf({ hip, lean }, move.torso);
   const a = (lean * Math.PI) / 180;
   const along: Point = [HEAD * Math.sin(a), -HEAD * Math.cos(a)];
   const head = mixPoint(start.head ?? along, end.head ?? along, t);

@@ -11,7 +11,7 @@ test("every exercise has a figure", () => {
 describe.each(Object.entries(moves))("%s", (_, move) => {
   test("hands and feet can reach where they should be", () => {
     for (const pose of [move.start, move.end]) {
-      const neck = neckOf(pose);
+      const neck = neckOf(pose, move.torso);
       for (const hand of [pose.hand, pose.hand2]) if (hand) expect(distance(neck, hand)).toBeLessThanOrEqual(ARM * 2 + 1.5);
       for (const foot of [pose.foot, pose.foot2]) if (foot) expect(distance(pose.hip, foot)).toBeLessThanOrEqual(LEG * 2 + 1.5);
     }
