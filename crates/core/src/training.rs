@@ -1,4 +1,4 @@
-use crate::day::Weekday;
+use crate::day::{Day, Weekday};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Exercise {
@@ -9,9 +9,10 @@ pub enum Exercise {
     BackpackPress,
     Plank,
     SidePlank,
+    /// Not in the plan now, but old workouts still have it.
     BagCarry,
     CalfRaise,
-    /// Indian push-up.
+    /// Indian push-up. Not in the plan now, but old workouts still have it.
     Dand,
     /// Indian squat.
     Baithak,
@@ -19,6 +20,10 @@ pub enum Exercise {
     FaceDownYRaise,
     WallSlide,
     ChinTuck,
+    ReverseFly,
+    SideRaise,
+    BackpackCurl,
+    ReverseCrunch,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,25 +78,88 @@ pub fn day_kind(weekday: Weekday) -> DayKind {
     }
 }
 
+/// The plan for one weekday. A coach review set the numbers: more pulling than pushing,
+/// so the chest never outgrows the back, and core work on six days.
 pub fn workout(weekday: Weekday) -> Vec<(Exercise, Scheme)> {
     use Exercise::*;
     match day_kind(weekday) {
-        DayKind::Upper => vec![
-            (PushUp, scheme(3, 5, 8, 120)),
-            (BackpackRow, scheme(3, 8, 12, 90)),
-            (BackpackPress, scheme(3, 8, 12, 90)),
-            (Dand, scheme(2, 4, 6, 120)),
-            (BagCarry, scheme(3, 20, 40, 90)),
-            (Plank, scheme(3, 20, 30, 60)),
-        ],
+        DayKind::Upper => {
+            // Pressing overhead twice a week is enough. The third day trains the side.
+            let shoulders = if weekday == Weekday::Wed {
+                (SideRaise, scheme(3, 12, 20, 60))
+            } else {
+                (BackpackPress, scheme(3, 8, 12, 90))
+            };
+            vec![
+                (PushUp, scheme(3, 5, 8, 120)),
+                (BackpackRow, scheme(4, 8, 12, 60)),
+                shoulders,
+                (ReverseFly, scheme(2, 12, 20, 60)),
+                (BackpackCurl, scheme(2, 8, 12, 60)),
+                (ReverseCrunch, scheme(3, 8, 15, 60)),
+            ]
+        }
         DayKind::Legs => vec![
-            (Baithak, scheme(3, 10, 20, 90)),
             (BackpackDeadlift, scheme(3, 8, 12, 120)),
-            (SplitSquat, scheme(3, 8, 12, 90)),
-            (CalfRaise, scheme(3, 12, 20, 60)),
-            (SidePlank, scheme(3, 15, 30, 60)),
+            (Baithak, scheme(2, 10, 20, 90)),
+            (SplitSquat, scheme(2, 8, 12, 90)),
+            (CalfRaise, scheme(2, 12, 20, 60)),
+            (Plank, scheme(2, 20, 30, 60)),
+            (SidePlank, scheme(2, 15, 30, 60)),
         ],
         DayKind::Easy => vec![(SunSalutation, scheme(3, 2, 4, 60))],
+    }
+}
+
+/// Which kind of day an exercise belongs to, for looking back at old workouts.
+/// `None` when it has been part of more than one kind.
+pub fn kind_of(exercise: Exercise) -> Option<DayKind> {
+    use Exercise::*;
+    match exercise {
+        PushUp | BackpackRow | BackpackPress | Dand | BagCarry | ReverseFly | SideRaise
+        | BackpackCurl | ReverseCrunch => Some(DayKind::Upper),
+        BackpackDeadlift | Baithak | SplitSquat | CalfRaise => Some(DayKind::Legs),
+        SunSalutation => Some(DayKind::Easy),
+        Plank | SidePlank | FaceDownYRaise | WallSlide | ChinTuck => None,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotToday {
+    /// The same muscles worked yesterday.
+    SameAsYesterday,
+    /// Six hard days in a row: one easy day first.
+    NeedsRest,
+}
+
+/// Whether a kind of workout is safe today. `before` holds the last six days, yesterday
+/// first, and `None` where nothing was trained.
+pub fn allowed(kind: DayKind, before: &[Option<DayKind>]) -> Result<(), NotToday> {
+    if kind == DayKind::Easy {
+        return Ok(());
+    }
+    if before.first() == Some(&Some(kind)) {
+        return Err(NotToday::SameAsYesterday);
+    }
+    let hard = |k: &Option<DayKind>| matches!(k, Some(DayKind::Upper | DayKind::Legs));
+    if before.iter().take(6).filter(|k| hard(k)).count() >= 6 {
+        return Err(NotToday::NeedsRest);
+    }
+    Ok(())
+}
+
+/// Every fourth week since the first workout has fewer sets, to recover.
+pub fn is_light_week(first: Day, today: Day) -> bool {
+    // Day 0 was a Thursday, so adding 3 makes weeks start on Monday.
+    let week = |d: Day| (i64::from(d.0) + 3).div_euclid(7);
+    (week(today) - week(first)).rem_euclid(4) == 3
+}
+
+/// The light-week version: one set less, but never below one.
+pub fn lighter(scheme: Scheme) -> Scheme {
+    Scheme {
+        sets: scheme.sets.saturating_sub(1).max(1),
+        ..scheme
     }
 }
 
@@ -111,9 +179,8 @@ pub fn posture_routine(weekday: Weekday) -> Vec<(Exercise, Scheme)> {
         return Vec::new();
     }
     vec![
-        (FaceDownYRaise, scheme(3, 8, 12, 60)),
-        (WallSlide, scheme(2, 8, 12, 60)),
-        (ChinTuck, scheme(2, 8, 10, 60)),
+        (FaceDownYRaise, scheme(2, 8, 12, 60)),
+        (ChinTuck, scheme(2, 8, 10, 30)),
     ]
 }
 
@@ -143,17 +210,21 @@ pub fn next_step(scheme: Scheme, history: &[Session]) -> NextStep {
 pub fn top_level(exercise: Exercise) -> u8 {
     use Exercise::*;
     match exercise {
-        PushUp => 3,
-        Dand | Plank | SidePlank => 2,
+        PushUp => 4,
+        Plank | ReverseFly | SideRaise | ReverseCrunch => 3,
+        Dand | SidePlank => 2,
         FaceDownYRaise => 1,
         SunSalutation | WallSlide | ChinTuck => 0,
-        // One more kg in the bag each level.
-        BackpackRow | BackpackPress | BackpackDeadlift | BagCarry | Baithak | SplitSquat
-        | CalfRaise => 20,
+        // The bag stops at 15 kg, then the movement gets slower instead.
+        BackpackRow | BackpackPress | BackpackCurl => 12,
+        BackpackDeadlift | BagCarry => 9,
+        Baithak | SplitSquat | CalfRaise => 14,
     }
 }
 
 /// The level reached after all past sessions, oldest first. Level 0 is the start.
+/// Old sessions are judged by the set count of today's plan, so raising a set count later
+/// can lower levels. Save the planned sets with each session before doing that again.
 pub fn level(exercise: Exercise, scheme: Scheme, history: &[Session]) -> u8 {
     let top = top_level(exercise);
     let mut level: u8 = 0;
