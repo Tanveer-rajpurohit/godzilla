@@ -8,14 +8,14 @@ It works offline, needs no account, and keeps all data on the device.
 
 A goal is ticked only when its check passes.
 
-- [ ] **G1 Today.** Opening the app shows today's workout and quests.
+- [x] **G1 Today.** Opening the app shows today's workout and quests.
   Check: `training.rs` and `tracking.rs` weekday tests, e2e `today.spec.ts`.
-- [ ] **G2 Log a workout.** Log each set, with a rest timer that starts by itself.
+- [x] **G2 Log a workout.** Log each set, with a rest timer that starts by itself.
   Check: e2e `log-workout.spec.ts`.
 - [ ] **G3 Show me how.** Every exercise has an animated stick figure, three short
   form tips and a link to a real video. Sets, reps and rest are explained in one tap.
   Check: e2e `exercise-guide.spec.ts`; every video link opened by hand before release.
-- [ ] **G4 Gets harder by itself.** The next workout follows from the last ones.
+- [x] **G4 Gets harder by itself.** The next workout follows from the last ones.
   Check: `next_step` tests in `training.rs`.
 - [ ] **G5 Weight guard.** Warns when the weekly average drops more than 0.5 kg.
   Check: weight tests in `tracking.rs`, e2e `weight.spec.ts`.

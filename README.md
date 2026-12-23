@@ -3,7 +3,7 @@
 A daily app for fixing your life one small action at a time: get strong at home,
 eat enough, speak better English, and get comfortable around people.
 
-**Status:** the rules are built and tested. Storage and screens come next.
+**Status:** the Today screen works and saves on Windows. Charts, courses and the Android app come next.
 
 - [SPEC.md](SPEC.md): what the app does and how each goal is checked
 - [docs/PLAN.md](docs/PLAN.md): stack, packages, folders and build order
