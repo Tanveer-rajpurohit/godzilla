@@ -2,9 +2,9 @@
 //! Levels and streaks are worked out from the log, never stored, so they cannot drift.
 
 use godzilla_core::{
-    day::Day,
+    day::{Day, Weekday},
     quests, social,
-    training::{self, Exercise, Scheme, Session},
+    training::{self, DayKind, Exercise, NotToday, Scheme, Session},
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
@@ -74,6 +74,23 @@ pub struct Today {
     pub social_done: Option<bool>,
     pub event: Option<Event>,
     pub quests: Vec<Quest>,
+    /// Fewer sets this week, to recover.
+    pub light: bool,
+    /// Why today differs from the usual plan, if it does.
+    pub changed: Option<&'static str>,
+}
+
+/// One day in the week view.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WeekDay {
+    /// 0 is Monday.
+    pub weekday: usize,
+    pub kind: String,
+    pub trained: bool,
+    pub items: Vec<Item>,
+    /// Empty when this workout can be done today.
+    pub blocked: Option<&'static str>,
 }
 
 /// One of the user's own daily quests.
@@ -94,7 +111,7 @@ pub struct Event {
 pub(crate) const LATEST: i32 = UPGRADES.len() as i32;
 
 /// Each entry moves the saved data one version on. Never edit an old entry.
-const UPGRADES: [&str; 2] = [
+const UPGRADES: [&str; 3] = [
     "CREATE TABLE sets (
        day INTEGER NOT NULL, exercise TEXT NOT NULL, number INTEGER NOT NULL,
        amount INTEGER NOT NULL, PRIMARY KEY (day, exercise, number)) STRICT;
@@ -127,6 +144,8 @@ const UPGRADES: [&str; 2] = [
      CREATE TABLE media (
        id INTEGER PRIMARY KEY, day INTEGER NOT NULL, kind TEXT NOT NULL,
        mime TEXT NOT NULL, data BLOB NOT NULL) STRICT;",
+    // The workout chosen for a date, when it is not the usual one.
+    "CREATE TABLE chosen (day INTEGER PRIMARY KEY, weekday INTEGER NOT NULL) STRICT;",
 ];
 
 pub(crate) fn version(db: &Connection) -> Result<i32> {
@@ -171,30 +190,18 @@ impl Store {
 
     pub fn today(&self, day: Day) -> Result<Today> {
         let minimum = self.is_minimum(day)?;
-        let items = plan(day, minimum)
-            .into_iter()
-            .map(|(exercise, shown)| {
-                let name = format!("{exercise:?}");
-                // Levels always use the full plan, even on a minimum day.
-                let full = scheme_for(day, &name).unwrap_or(shown);
-                Ok(Item {
-                    level: training::level(exercise, full, &self.history(day, &name)?),
-                    done: self.done(day, &name)?,
-                    pain: self.has(
-                        "pain WHERE day = ?1 AND exercise = ?2",
-                        params![day.0, name],
-                    )?,
-                    exercise: name,
-                    sets: shown.sets,
-                    low: shown.low,
-                    high: shown.high,
-                    rest_seconds: shown.rest_seconds,
-                })
-            })
-            .collect::<Result<_>>()?;
+        let weekday = self.weekday(day)?;
+        let light = self.is_light(day)?;
+        let items = self.items(day, weekday, minimum, light)?;
+        let usual = day.weekday();
+        let changed = match (weekday == usual, self.chosen(day)?.is_some()) {
+            (true, _) => None,
+            (false, true) => Some("chosen"),
+            (false, false) => Some("rest"),
+        };
         let attempts = self.attempts(day)?;
         Ok(Today {
-            kind: format!("{:?}", training::day_kind(day.weekday())),
+            kind: format!("{:?}", training::day_kind(weekday)),
             streak: quests::streak(day, &self.active_days(day)?),
             minimum,
             items,
@@ -209,11 +216,139 @@ impl Store {
                 .optional()?,
             event: self.event(day)?,
             quests: self.quests(day)?,
+            light,
+            changed,
         })
     }
 
+    fn items(&self, day: Day, weekday: Weekday, minimum: bool, light: bool) -> Result<Vec<Item>> {
+        let shown = if minimum {
+            training::minimum(weekday)
+        } else {
+            plan(weekday)
+        };
+        shown
+            .into_iter()
+            .map(|(exercise, mut shown)| {
+                let name = format!("{exercise:?}");
+                if light {
+                    shown = training::lighter(shown);
+                }
+                // Levels always use the full plan, even on a minimum day.
+                let full = find(weekday, &name).unwrap_or(shown);
+                Ok(Item {
+                    level: training::level(exercise, full, &self.history(day, &name)?),
+                    done: self.done(day, &name)?,
+                    pain: self.has(
+                        "pain WHERE day = ?1 AND exercise = ?2",
+                        params![day.0, name],
+                    )?,
+                    exercise: name,
+                    sets: shown.sets,
+                    low: shown.low,
+                    high: shown.high,
+                    rest_seconds: shown.rest_seconds,
+                })
+            })
+            .collect()
+    }
+
+    /// The seven days of this week, and which of them may be done today.
+    pub fn week(&self, day: Day) -> Result<Vec<WeekDay>> {
+        let light = self.is_light(day)?;
+        let today = self.weekday(day)?;
+        let monday = day.0 - index(day.weekday()) as i32;
+        let started = self.has("sets WHERE day = ?1", [day.0])?;
+        let before = self.kinds_before(day)?;
+        WEEK.into_iter()
+            .enumerate()
+            .map(|(i, weekday)| {
+                let date = Day(monday + i as i32);
+                let kind = training::day_kind(weekday);
+                let blocked = if weekday == today {
+                    Some("This is today's workout.")
+                } else if started {
+                    Some("You already started today's workout. One a day is enough.")
+                } else {
+                    training::allowed(kind, &before).err().map(reason)
+                };
+                Ok(WeekDay {
+                    weekday: i,
+                    kind: format!("{kind:?}"),
+                    trained: self.has("sets WHERE day = ?1", [date.0])?,
+                    items: self.items(day, weekday, false, light)?,
+                    blocked,
+                })
+            })
+            .collect()
+    }
+
+    /// Does another weekday's workout today.
+    pub fn choose(&self, day: Day, weekday: usize) -> Result<()> {
+        let blocked = self.week(day)?.get(weekday).map(|w| w.blocked);
+        match blocked {
+            None => Err(Error::Refused("That day does not exist.")),
+            Some(Some(why)) => Err(Error::Refused(why)),
+            Some(None) => {
+                self.0.execute(
+                    "INSERT OR REPLACE INTO chosen (day, weekday) VALUES (?1, ?2)",
+                    params![day.0, weekday as i64],
+                )?;
+                Ok(())
+            }
+        }
+    }
+
+    fn chosen(&self, day: Day) -> Result<Option<Weekday>> {
+        let saved: Option<i64> = self
+            .0
+            .query_row("SELECT weekday FROM chosen WHERE day = ?1", [day.0], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        Ok(saved.and_then(|i| WEEK.get(i as usize).copied()))
+    }
+
+    /// Whose plan this date follows: the chosen one, the usual one, or the easy one
+    /// when the usual one would be too much.
+    fn weekday(&self, day: Day) -> Result<Weekday> {
+        if let Some(chosen) = self.chosen(day)? {
+            return Ok(chosen);
+        }
+        let usual = day.weekday();
+        let fine = training::allowed(training::day_kind(usual), &self.kinds_before(day)?).is_ok();
+        Ok(if fine { usual } else { Weekday::Sun })
+    }
+
+    /// What was trained on the six days before, yesterday first.
+    fn kinds_before(&self, day: Day) -> Result<Vec<Option<DayKind>>> {
+        let mut q = self
+            .0
+            .prepare_cached("SELECT DISTINCT exercise FROM sets WHERE day = ?1")?;
+        (1..=6)
+            .map(|ago| {
+                let names = q
+                    .query_map([day.0 - ago], |r| r.get(0))?
+                    .collect::<rusqlite::Result<Vec<String>>>()?;
+                Ok(names.iter().find_map(|n| kind_of(n)))
+            })
+            .collect()
+    }
+
+    fn is_light(&self, day: Day) -> Result<bool> {
+        let first: Option<i32> = self
+            .0
+            .query_row("SELECT MIN(day) FROM sets", [], |r| r.get(0))?;
+        Ok(first.is_some_and(|f| training::is_light_week(Day(f), day)))
+    }
+
+    fn scheme_for(&self, day: Day, exercise: &str) -> Result<Option<Scheme>> {
+        Ok(find(self.weekday(day)?, exercise))
+    }
+
     pub fn log_set(&self, day: Day, exercise: &str, amount: u16) -> Result<()> {
-        let scheme = scheme_for(day, exercise)
+        let scheme = self
+            .scheme_for(day, exercise)?
             .ok_or(Error::Refused("That exercise is not in today's plan."))?;
         if !(1..=999).contains(&amount) {
             return Err(Error::Refused("Enter a number from 1 to 999."));
@@ -239,7 +374,7 @@ impl Store {
     }
 
     pub fn set_pain(&self, day: Day, exercise: &str, pain: bool) -> Result<()> {
-        if scheme_for(day, exercise).is_none() {
+        if self.scheme_for(day, exercise)?.is_none() {
             return Err(Error::Refused("That exercise is not in today's plan."));
         }
         let sql = if pain {
@@ -362,7 +497,7 @@ impl Store {
     }
 
     fn met_minimum(&self, day: Day) -> Result<bool> {
-        for (exercise, _) in training::minimum(day.weekday()) {
+        for (exercise, _) in training::minimum(self.weekday(day)?) {
             let name = format!("{exercise:?}");
             // Stopping because of pain is the right thing to do, so it never costs the day.
             let hurt = self.has(
@@ -377,21 +512,65 @@ impl Store {
     }
 }
 
-fn plan(day: Day, minimum: bool) -> Vec<(Exercise, Scheme)> {
-    let weekday = day.weekday();
-    if minimum {
-        return training::minimum(weekday);
+const WEEK: [Weekday; 7] = [
+    Weekday::Mon,
+    Weekday::Tue,
+    Weekday::Wed,
+    Weekday::Thu,
+    Weekday::Fri,
+    Weekday::Sat,
+    Weekday::Sun,
+];
+
+fn index(weekday: Weekday) -> usize {
+    WEEK.iter().position(|&d| d == weekday).unwrap_or(0)
+}
+
+fn reason(why: NotToday) -> &'static str {
+    match why {
+        NotToday::SameAsYesterday => {
+            "You trained these muscles yesterday. They grow while they rest, so wait a day."
+        }
+        NotToday::NeedsRest => "You trained hard six days in a row. Take an easy day first.",
     }
+}
+
+/// The whole plan for one weekday, posture included.
+fn plan(weekday: Weekday) -> Vec<(Exercise, Scheme)> {
     let mut all = training::workout(weekday);
     all.extend(training::posture_routine(weekday));
     all
 }
 
-fn scheme_for(day: Day, exercise: &str) -> Option<Scheme> {
-    plan(day, false)
+fn find(weekday: Weekday, exercise: &str) -> Option<Scheme> {
+    plan(weekday)
         .into_iter()
         .find(|(e, _)| format!("{e:?}") == exercise)
         .map(|(_, scheme)| scheme)
+}
+
+/// Saved names are the names in the `Exercise` enum.
+fn kind_of(name: &str) -> Option<DayKind> {
+    use Exercise::*;
+    [
+        PushUp,
+        BackpackRow,
+        BackpackPress,
+        Dand,
+        BagCarry,
+        ReverseFly,
+        SideRaise,
+        BackpackCurl,
+        ReverseCrunch,
+        BackpackDeadlift,
+        Baithak,
+        SplitSquat,
+        CalfRaise,
+        SunSalutation,
+    ]
+    .into_iter()
+    .find(|e| format!("{e:?}") == name)
+    .and_then(training::kind_of)
 }
 
 #[cfg(test)]
@@ -489,6 +668,73 @@ mod tests {
         assert_eq!(s.today(Day(8)).unwrap().items[0].level, 1);
     }
 
+    const SUN: Day = Day(10);
+
+    #[test]
+    fn a_missed_workout_can_move_to_sunday_and_monday_turns_easy() {
+        let s = store();
+        log(&s, Day(9), "BackpackDeadlift", &[8]);
+        assert_eq!(s.today(SUN).unwrap().kind, "Easy");
+        s.choose(SUN, 4).unwrap();
+        let t = s.today(SUN).unwrap();
+        assert_eq!((t.kind.as_str(), t.changed), ("Upper", Some("chosen")));
+        log(&s, SUN, "PushUp", &[8, 8, 8]);
+
+        let monday = s.today(Day(11)).unwrap();
+        assert_eq!(
+            (monday.kind.as_str(), monday.changed),
+            ("Easy", Some("rest"))
+        );
+        assert_eq!(s.today(Day(12)).unwrap().kind, "Legs");
+        assert_eq!(
+            s.today(Day(13)).unwrap().items[0].level,
+            1,
+            "it counts like any workout"
+        );
+    }
+
+    #[test]
+    fn the_same_muscles_are_refused_two_days_running() {
+        let s = store();
+        log(&s, Day(9), "BackpackDeadlift", &[8]);
+        assert!(s.choose(SUN, 1).is_err());
+        assert!(s.choose(SUN, 7).is_err(), "no eighth day");
+        assert_eq!(s.today(SUN).unwrap().kind, "Easy", "nothing changed");
+    }
+
+    #[test]
+    fn a_started_workout_cannot_be_swapped() {
+        let s = store();
+        log(&s, MON, "PushUp", &[5]);
+        assert!(s.choose(MON, 1).is_err());
+    }
+
+    #[test]
+    fn the_week_shows_every_day_and_what_was_trained() {
+        let s = store();
+        log(&s, MON, "PushUp", &[5]);
+        let week = s.week(TUE).unwrap();
+        let kinds: Vec<_> = week.iter().map(|d| d.kind.as_str()).collect();
+        assert_eq!(
+            kinds,
+            ["Upper", "Legs", "Upper", "Legs", "Upper", "Legs", "Easy"]
+        );
+        assert!(week[0].trained && !week[1].trained);
+        assert!(week[2].blocked.unwrap().contains("yesterday"));
+        assert_eq!(week[1].blocked, Some("This is today's workout."));
+        assert_eq!(week[3].blocked, None);
+    }
+
+    #[test]
+    fn the_fourth_week_has_fewer_sets() {
+        let s = store();
+        log(&s, MON, "PushUp", &[5]);
+        assert!(!s.today(Day(18)).unwrap().light);
+        let t = s.today(Day(25)).unwrap();
+        assert!(t.light);
+        assert_eq!((t.items[0].sets, t.items[1].sets), (2, 3));
+    }
+
     #[test]
     fn stopping_because_of_pain_still_keeps_the_streak() {
         let s = store();
@@ -536,7 +782,7 @@ mod tests {
         assert_eq!(s.today(MON).unwrap().items[0].done, [5]);
         assert!(s.learning(MON).unwrap().chapters.is_empty());
         drop(s);
-        let copy = Connection::open(dir.join("godzilla.before-v2.sqlite")).unwrap();
+        let copy = Connection::open(dir.join("godzilla.before-v3.sqlite")).unwrap();
         assert_eq!(version(&copy).unwrap(), 1);
         let kept: i32 = copy
             .query_row("SELECT amount FROM sets", [], |r| r.get(0))

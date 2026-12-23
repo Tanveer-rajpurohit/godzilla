@@ -17,7 +17,7 @@ use std::{
     },
     time::SystemTime,
 };
-use store::{Error, Result, Store, Today};
+use store::{Error, Result, Store, Today, WeekDay};
 use tauri::{ipc, AppHandle, Manager, State, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
@@ -68,6 +68,16 @@ fn today(db: Db, demo: State<Demo>, day: i32) -> Result<Today> {
         }
         Ok(())
     })
+}
+
+#[tauri::command]
+fn week(db: Db, day: i32) -> Result<Vec<WeekDay>> {
+    open(&db).week(Day(day))
+}
+
+#[tauri::command]
+fn choose_day(db: Db, day: i32, weekday: usize) -> Result<Today> {
+    change(&db, day, |s, d| s.choose(d, weekday))
 }
 
 #[tauri::command]
@@ -282,6 +292,8 @@ pub fn run() {
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             today,
+            week,
+            choose_day,
             log_set,
             undo_set,
             set_pain,

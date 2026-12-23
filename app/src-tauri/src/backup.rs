@@ -68,6 +68,7 @@ fn check(file: &Path) -> Result<()> {
     let store = Store::prepare(db).map_err(|_| DAMAGED)?;
     let day = godzilla_core::day::Day(0);
     store.today(day).map_err(|_| DAMAGED)?;
+    store.week(day).map_err(|_| DAMAGED)?;
     store.learning(day).map_err(|_| DAMAGED)?;
     store.body(day).map_err(|_| DAMAGED)?;
     store.me(day).map_err(|_| DAMAGED)?;
