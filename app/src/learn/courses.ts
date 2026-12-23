@@ -94,7 +94,7 @@ export function parseResult(reply: string): Result | null {
   return {
     score,
     good: line("GOOD"),
-    mistakes: mistakes.map(([, said = "", better = "", why = ""]) => ({ said, better, why })),
+    mistakes: mistakes.slice(0, 10).map(([, said = "", better = "", why = ""]) => ({ said, better, why })),
     next: line("NEXT"),
   };
 }
