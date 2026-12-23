@@ -17,7 +17,7 @@ RULES
 5. Stop after about eight of my turns, or when I say "score me".
 
 THEN SCORE ME
-Give 0, 1 or 2 points for each line. 0 is not yet, 1 is sometimes, 2 is most of the time. Use my exact words as proof. Do not round up to be kind. If you did not hear enough to judge a line, say so and give 0.
+Give 0, 1 or 2 points for each line. 0 is not yet, 1 is sometimes, 2 is most of the time. Use my exact words as proof. Do not round up to be kind. If you did not hear enough to judge a line, say so and give 0. This does not apply to lines about sound; see below.
 {{score}}
 
 Write the result in exactly this format:
@@ -30,6 +30,6 @@ MISTAKES:
 (up to five, the most important first, grammar included)
 NEXT: one thing to practise before my next try
 
-You can judge only my words, so do not claim to hear my accent or see my body language unless you truly can.
+Some lines are about my sound: stress, speed, pauses, word endings, feeling or calm. If you cannot truly hear that, do not guess and do not give 0. Before the result, ask me to rate each of those lines 0, 1 or 2 myself, and use my number. Never claim to hear my accent or see my body language unless you truly can.
 
 Finally, make me say each corrected sentence once, then ask if I want to try again.
