@@ -3,7 +3,7 @@
 A daily app for fixing your life one small action at a time: get strong at home,
 eat enough, speak better English, and get comfortable around people.
 
-**Status:** planning. The spec and the first tests are written; the app is not built yet.
+**Status:** the rules are built and tested. Storage and screens come next.
 
 - [SPEC.md](SPEC.md): what the app does and how each goal is checked
 - [docs/PLAN.md](docs/PLAN.md): stack, packages, folders and build order
@@ -13,7 +13,6 @@ eat enough, speak better English, and get comfortable around people.
 ## Run the tests
 
 ```sh
-cargo test --no-fail-fast
+cargo test 
 ```
 
-They fail until the rules are built. That is on purpose: tests come first.
