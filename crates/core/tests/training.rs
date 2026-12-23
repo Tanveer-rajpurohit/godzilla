@@ -12,49 +12,89 @@ fn did(done: &[u16]) -> Session {
     Session {
         done: done.to_vec(),
         pain: false,
+        minimum: false,
     }
 }
 
+fn moves(w: Vec<(Exercise, Scheme)>) -> Vec<Exercise> {
+    w.into_iter().map(|(e, _)| e).collect()
+}
+
 #[test]
-fn week_has_three_strength_days_three_walks_and_a_rest() {
+fn trains_all_seven_days_without_the_same_muscles_twice_in_a_row() {
     for d in [Mon, Wed, Fri] {
-        assert_eq!(day_kind(d), DayKind::Strength);
+        assert_eq!(day_kind(d), DayKind::Upper);
     }
     for d in [Tue, Thu, Sat] {
-        assert_eq!(day_kind(d), DayKind::Walk);
+        assert_eq!(day_kind(d), DayKind::Legs);
     }
-    assert_eq!(day_kind(Sun), DayKind::Rest);
+    assert_eq!(day_kind(Sun), DayKind::Easy);
 }
 
 #[test]
-fn strength_day_starts_with_push_ups_and_covers_all_six_moves() {
-    let w = workout(Mon);
-    assert_eq!(w[0], (Exercise::PushUp, PUSH));
-    let moves: Vec<_> = w.iter().map(|(e, _)| *e).collect();
-    assert_eq!(moves.len(), 6);
-    for e in [
-        Exercise::BackpackRow,
-        Exercise::SplitSquat,
-        Exercise::BackpackDeadlift,
-        Exercise::BackpackPress,
-        Exercise::Plank,
-    ] {
-        assert!(moves.contains(&e), "{e:?} is missing");
+fn upper_day_moves() {
+    use Exercise::*;
+    assert_eq!(workout(Mon)[0], (PushUp, PUSH));
+    assert_eq!(
+        moves(workout(Mon)),
+        [PushUp, BackpackRow, BackpackPress, Dand, BagCarry, Plank]
+    );
+}
+
+#[test]
+fn leg_day_moves() {
+    use Exercise::*;
+    assert_eq!(
+        moves(workout(Tue)),
+        [Baithak, BackpackDeadlift, SplitSquat, CalfRaise, SidePlank]
+    );
+}
+
+#[test]
+fn sunday_is_gentle_sun_salutations() {
+    assert_eq!(moves(workout(Sun)), [Exercise::SunSalutation]);
+}
+
+#[test]
+fn bad_day_minimum_is_one_set_of_the_first_two_moves() {
+    use Exercise::*;
+    assert_eq!(moves(minimum(Mon)), [PushUp, BackpackRow]);
+    assert_eq!(moves(minimum(Tue)), [Baithak, BackpackDeadlift]);
+    assert_eq!(moves(minimum(Sun)), [SunSalutation]);
+    for d in [Mon, Tue, Sun] {
+        assert!(minimum(d).iter().all(|(_, s)| s.sets == 1), "{d:?}");
     }
+}
+
+#[test]
+fn minimum_days_never_change_the_level() {
+    let easy_day = |reps| Session {
+        minimum: true,
+        ..did(&[reps])
+    };
+    assert_eq!(next_step(PUSH, &[easy_day(3), easy_day(3)]), NextStep::Same);
+    assert_eq!(
+        next_step(PUSH, &[did(&[8, 8, 8]), easy_day(5)]),
+        NextStep::Harder
+    );
+}
+
+#[test]
+fn pain_on_a_minimum_day_still_stops_the_exercise() {
+    let hurt = Session {
+        pain: true,
+        minimum: true,
+        ..did(&[5])
+    };
+    assert_eq!(next_step(PUSH, &[hurt]), NextStep::Stop);
 }
 
 #[test]
 fn every_exercise_tells_you_how_long_to_rest() {
-    for (e, s) in workout(Wed) {
+    for (e, s) in [Wed, Thu, Sun].into_iter().flat_map(workout) {
         assert!((60..=180).contains(&s.rest_seconds), "{e:?}");
         assert!(s.low < s.high, "{e:?}");
     }
-}
-
-#[test]
-fn walk_and_rest_days_have_no_strength_work() {
-    assert!(workout(Tue).is_empty());
-    assert!(workout(Sun).is_empty());
 }
 
 #[test]
@@ -98,12 +138,13 @@ fn pain_stops_the_exercise_even_with_top_reps() {
     let hurt = Session {
         done: vec![8, 8, 8],
         pain: true,
+        minimum: false,
     };
     assert_eq!(next_step(PUSH, &[hurt]), NextStep::Stop);
 }
 
 #[test]
-fn walk_days_have_the_posture_routine() {
+fn leg_days_have_the_posture_routine() {
     for d in [Tue, Thu, Sat] {
         let moves: Vec<_> = posture_routine(d).iter().map(|(e, _)| *e).collect();
         assert_eq!(
@@ -118,7 +159,7 @@ fn walk_days_have_the_posture_routine() {
 }
 
 #[test]
-fn strength_and_rest_days_have_no_posture_routine() {
+fn other_days_have_no_posture_routine() {
     for d in [Mon, Wed, Fri, Sun] {
         assert!(posture_routine(d).is_empty(), "{d:?}");
     }
