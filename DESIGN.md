@@ -17,6 +17,9 @@ dark grey with a neon accent, so the red ground is the deliberate break.
 | `--ash` | `#b9a29c` | Quiet text on ink | 8.4 |
 | `--fire` | `#ff4a4f` | Marks and links on ink | 6.1 |
 | `--press` | `#c00a20` | Main button | bone 5.4 |
+| `--field` | `#190e0f` | Inputs and solid things in figures | ash 7.8 |
+| `--edge` | `#7d625d` | Borders of inputs and buttons | 3.6 on ink |
+| `--dim` | `#8a6f69` | The far arm and leg of a figure | 4.4 on ink |
 
 Black text on the red fails (2.5), so text on red is always bone.
 
@@ -28,22 +31,28 @@ Black text on the red fails (2.5), so text on red is always bone.
 
 ## Layout
 
+Five tabs: Train, Speak, Learn, Eat, You. One job is on screen at a time, and finishing it
+offers the next one.
+
     phone                    desktop
     +----------------+       +-----------+--------------+
-    | 12 days  (sky) |       | 12        | Upper body   |
-    |     monster    |       | days      | current move |
-    +----------------+       |  monster  | the rest     |
-    | current move   |       |           | quests       |
-    | the rest       |       +-----------+--------------+
+    | 12 days  (sky) |       | 12        | tabs         |
+    |     monster    |       | days      +--------------+
+    +----------------+       |           | current job  |
+    | current job    |       |  monster  | the rest     |
+    | the rest       |       |           |              |
+    | tabs           |       +-----------+--------------+
     +----------------+
 
-Spacing on a 4px scale. Corners are square: the poster has no rounded shapes.
+On a phone only Train shows the red sky. Spacing on a 4px scale. Corners are square: the
+poster has no rounded shapes.
 
 ## Motion
 
 - Signature: the monster rises with the streak, fully up at 30 days.
+- Stick figures loop, because the movement is the lesson. Arms and legs keep their length.
 - Buttons press to 0.98 in 120ms. Nothing else moves by itself.
-- Reduced motion: the monster is simply at its height.
+- Reduced motion: the monster is simply at its height, and figures show start and end.
 
 ## Art
 

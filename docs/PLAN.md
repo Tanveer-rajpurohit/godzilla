@@ -17,6 +17,7 @@ Not chosen: Dioxus. It is almost all Rust, but has fewer ready-made animation to
 |---|---|
 | `tauri`, `tauri-build`, `@tauri-apps/cli`, `@tauri-apps/api` | App shell and the bridge to Rust |
 | `rusqlite` (bundled SQLite) | Storage |
+| `tauri-plugin-opener` | Open YouTube and Claude in the browser |
 | `serde`, `serde_json` | Pass data to the screens, write backups |
 | `react`, `react-dom`, `@types/react`, `@types/react-dom` | Screens |
 | `vite`, `@vitejs/plugin-react`, `typescript` | Build and type checks |
@@ -31,8 +32,8 @@ opening the real app.
 ## Folders
 
     crates/core/    rules, no UI and no storage (exists)
-    app/            React screens (step 3)
-    app/src-tauri/  Tauri shell, storage, commands (step 2)
+    app/            React screens, e2e tests that drive the real app
+    app/src-tauri/  Tauri shell, storage, commands
     docs/           plan and training guide
 
 ## Build order
