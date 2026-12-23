@@ -3,7 +3,7 @@ import { expect, test } from "./app";
 
 test("leg days have the posture routine", async ({ app }) => {
   const page = await app.open({ date: "2026-12-22T09:00:00" });
-  for (const name of ["Face-down Y raise", "Wall slide", "Chin tuck"]) await expect(page.getByText(name)).toBeVisible();
+  for (const name of ["Face-down Y raise", "Chin tuck"]) await expect(page.getByText(name)).toBeVisible();
 });
 
 test("photos are kept on the device, compared, and deleted", async ({ app, page }) => {

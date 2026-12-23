@@ -1,12 +1,15 @@
 import { useState } from "react";
 import type { Item, Today } from "./backend";
 import { exercises } from "./content/exercises";
-import { kinds, levelLabel, unit } from "./content/levels";
+import { kinds, levelLabel, unit, warmUp } from "./content/levels";
 import { challenges, drills } from "./content/speaking";
 import { CurrentMove } from "./CurrentMove";
+import { Dialog } from "./Dialog";
+import { Figure } from "./Figure";
 import { Guide } from "./Guide";
 import { RestTimer } from "./RestTimer";
 import type { Run } from "./useScreen";
+import { Week } from "./Week";
 
 interface Props {
   today: Today;
@@ -21,6 +24,8 @@ const finished = (item: Item) => item.pain || item.done.length >= item.sets;
 
 export function Train({ today, busy, run, restUntil, setRestUntil, onOpen }: Props) {
   const [guide, setGuide] = useState<{ item: Item; video: boolean }>();
+  const [warming, setWarming] = useState(false);
+  const fresh = today.items.every((i) => i.done.length === 0);
   const current = today.items.find((i) => !finished(i));
 
   const log = async (item: Item, amount: number) => {
@@ -31,10 +36,17 @@ export function Train({ today, busy, run, restUntil, setRestUntil, onOpen }: Pro
   return (
     <>
       <h1>{kinds[today.kind]}</h1>
+      {today.light && <p className="note">Light week: fewer sets, so your body catches up. This is part of getting stronger.</p>}
+      {today.changed === "rest" && <p className="note">Easy today, because your muscles need the rest. Your normal plan continues tomorrow.</p>}
+      {fresh && current && (
+        <button type="button" className="link" onClick={() => setWarming(true)}>
+          Warm up first, 5 minutes
+        </button>
+      )}
       {!current ? (
         <section className="current">
           <h2>Training done</h2>
-          <p>Eat something with protein. {today.spoke ? "You have already practised speaking today." : "Now six minutes of speaking."}</p>
+          <p>Eat something with protein. {today.spoke ? "You have already practised speaking today." : "Now a few minutes of speaking."}</p>
           <button type="button" className="main" onClick={() => onOpen("Speak")}>
             Next: {today.spoke ? "today's challenge" : "speaking"}
           </button>
@@ -48,7 +60,7 @@ export function Train({ today, busy, run, restUntil, setRestUntil, onOpen }: Pro
           busy={busy}
           onLog={(amount) => log(current, amount)}
           onPain={() => run("set_pain", { exercise: current.exercise, on: true })}
-          onGuide={(video) => setGuide({ item: current, video })}
+          onGuide={() => setGuide({ item: current, video: true })}
         />
       )}
 
@@ -95,16 +107,34 @@ export function Train({ today, busy, run, restUntil, setRestUntil, onOpen }: Pro
           {today.minimum ? "I can do the full workout" : "Bad day? Do the bare minimum"}
         </button>
       )}
+      <Week today={today} busy={busy} run={run} />
       <section className="block" aria-labelledby="quests">
         <h2 id="quests">Quests</h2>
         <ul className="moves" aria-labelledby="quests">
-          <Quest name={drills[today.drill].name} about="Six minutes of speaking" done={today.spoke} onOpen={() => onOpen("Speak")} />
+          <Quest name={drills[today.drill].name} about="Today's speaking practice" done={today.spoke} onOpen={() => onOpen("Speak")} />
           <Quest name={challenges[today.socialLevel - 1]!} about="Today's challenge with people" done={today.socialDone === true} onOpen={() => onOpen("Speak")} />
           {today.quests.map((q) => (
             <Quest key={q.text} name={q.text} about="Your own quest" done={q.done} onOpen={() => onOpen("You")} />
           ))}
         </ul>
       </section>
+      {warming && (
+        <Dialog title="Warm up" onClose={() => setWarming(false)}>
+          <ol className="walk">
+            {warmUp.map(([name, much]) => (
+              <li key={name}>
+                <strong>{name}</strong>
+                <span>{much}</span>
+              </li>
+            ))}
+          </ol>
+          <Figure exercise="WallSlide" />
+          <p className="quiet">The last one, wall slides: back to the wall, slide your arms up and down.</p>
+          <button type="button" className="main" onClick={() => setWarming(false)}>
+            I'm warm
+          </button>
+        </Dialog>
+      )}
       {guide && <Guide item={guide.item} video={guide.video} onClose={() => setGuide(undefined)} />}
     </>
   );

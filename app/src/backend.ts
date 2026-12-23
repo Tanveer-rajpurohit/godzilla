@@ -28,6 +28,16 @@ export interface Today {
   socialDone: boolean | null;
   event: { name: string; daysLeft: number } | null;
   quests: { text: string; done: boolean }[];
+  light: boolean;
+  changed: "chosen" | "rest" | null;
+}
+
+export interface WeekDay {
+  weekday: number;
+  kind: Today["kind"];
+  trained: boolean;
+  items: Item[];
+  blocked: string | null;
 }
 
 export interface Learning {
@@ -75,6 +85,8 @@ type None = Record<string, never>;
 /** Every command: what it needs, and what it gives back. */
 export interface Commands {
   today: [None, Today];
+  week: [None, WeekDay[]];
+  choose_day: [{ weekday: number }, Today];
   log_set: [{ exercise: ExerciseId; amount: number }, Today];
   undo_set: [{ exercise: ExerciseId }, Today];
   set_pain: [{ exercise: ExerciseId; on: boolean }, Today];
