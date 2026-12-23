@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Item } from "./backend";
-import { exercises } from "./content/exercises";
+import { guideFor } from "./content/exercises";
 import { isHeld, levelLabel, unit } from "./content/levels";
 import { Figure } from "./Figure";
 
@@ -9,11 +9,11 @@ interface Props {
   busy: boolean;
   onLog: (amount: number) => void;
   onPain: () => void;
-  onGuide: (video: boolean) => void;
+  onGuide: () => void;
 }
 
 export function CurrentMove({ item, busy, onLog, onPain, onGuide }: Props) {
-  const guide = exercises[item.exercise];
+  const guide = guideFor(item.exercise, item.level);
   const held = isHeld(item.exercise);
   const [amount, setAmount] = useState(item.done.at(-1) ?? item.low);
   const [startedAt, setStartedAt] = useState(0);
@@ -37,14 +37,9 @@ export function CurrentMove({ item, busy, onLog, onPain, onGuide }: Props) {
       </p>
       <h2 id="move">{guide.name}</h2>
       <p>{levelLabel(item.exercise, item.level)}</p>
-      <div className="pair">
-        <button type="button" className="link" onClick={() => onGuide(true)}>
-          Watch video
-        </button>
-        <button type="button" className="link" onClick={() => onGuide(false)}>
-          How to do it
-        </button>
-      </div>
+      <button type="button" className="link" onClick={onGuide}>
+        Watch video, {guide.length}
+      </button>
 
       <div className="stepper">
         <button type="button" onClick={() => change(-step)} aria-label="Less" disabled={amount <= 1 || startedAt > 0}>

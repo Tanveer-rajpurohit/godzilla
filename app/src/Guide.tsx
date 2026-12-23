@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type Item, send } from "./backend";
-import { exercises } from "./content/exercises";
+import { guideFor } from "./content/exercises";
 import { isHeld, unit } from "./content/levels";
 import { Dialog } from "./Dialog";
 import { Figure } from "./Figure";
@@ -16,7 +16,7 @@ const minutes = (seconds: number) => (seconds % 60 === 0 ? `${seconds / 60} minu
 
 export function Guide({ item, video = false, onClose }: Props) {
   const [playing, setPlaying] = useState(video);
-  const guide = exercises[item.exercise];
+  const guide = guideFor(item.exercise, item.level);
   const id = new URL(guide.video).searchParams.get("v");
   const amount = `${item.low} to ${item.high} ${unit(item.exercise)}`;
 
@@ -24,6 +24,7 @@ export function Guide({ item, video = false, onClose }: Props) {
     <Dialog title={guide.name} onClose={onClose}>
       {playing ? (
         <iframe
+          key={id}
           className="video"
           title={`${guide.name} video`}
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`}
@@ -36,7 +37,7 @@ export function Guide({ item, video = false, onClose }: Props) {
       )}
       <div className="pair">
         <button type="button" className="main" onClick={() => setPlaying(!playing)}>
-          {playing ? "Show the figure" : "Watch video"}
+          {playing ? "Show the figure" : `Watch video, ${guide.length}`}
         </button>
         <button type="button" className="link" onClick={() => void send("open_link", { url: guide.video })}>
           Open in YouTube
