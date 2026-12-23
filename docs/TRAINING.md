@@ -9,23 +9,49 @@
 `3 x 5-8, rest 2 min` means: do 5 to 8 push-ups, rest 2 minutes, again, rest
 2 minutes, again. That is 3 sets. Then rest 2 minutes and start the next exercise.
 
-## The workout (Mon, Wed, Fri, about 45 to 50 minutes)
+## The week
+
+Something every day, never the same muscles hard two days in a row. Muscles grow while
+they recover, so upper body and legs take turns and Sunday is gentle.
+
+| Day | What | Time |
+|---|---|---|
+| Mon, Wed, Fri | Upper body | about 45 min |
+| Tue, Thu, Sat | Legs, then posture | about 45 min |
+| Sun | Slow sun salutations and a walk | 20 to 30 min |
 
 Warm up for 5 minutes first: march on the spot, arm circles, 10 easy squats.
+
+### Upper body
 
 | Exercise | Sets x reps | Rest | Builds |
 |---|---|---|---|
 | Push-up, hands on a solid ledge | 3 x 5-8 | 2 min | Chest, shoulders, arms |
 | Backpack row | 3 x 8-12 | 90 sec | Upper back, grip |
-| Split squat, each leg | 3 x 8-12 | 90 sec | Legs, balance |
-| Backpack deadlift | 3 x 8-12 | 2 min | Hips, back of legs, lower back |
 | Backpack press overhead | 3 x 8-12 | 90 sec | Shoulders |
+| Dand (Indian push-up), knees down at first | 2 x 4-6 | 2 min | Chest, shoulders, spine |
+| Bag carry: hug the heavy bag and walk | 3 x 20-40 sec | 90 sec | Whole body, lifting strength |
 | Plank | 3 x 20-30 sec | 60 sec | Core |
+
+### Legs
+
+| Exercise | Sets x reps | Rest | Builds |
+|---|---|---|---|
+| Baithak (Indian squat) | 3 x 10-20 | 90 sec | Thighs, stamina |
+| Backpack deadlift | 3 x 8-12 | 2 min | Hips, back of legs, lower back |
+| Split squat, each leg | 3 x 8-12 | 90 sec | Legs, balance |
+| Calf raise on a step | 3 x 12-20 | 60 sec | Calves |
+| Side plank, each side, knees down at first | 3 x 15-30 sec | 60 sec | Waist, shoulders |
+
+### Bad day? Do the bare minimum
+
+One set of the first two moves, about 5 minutes. It keeps your streak and does not
+change your level. Ill or in sharp pain: rest instead.
 
 Lower for 2 to 3 seconds, then push up strongly. Stop each set when you could still
 do 1 or 2 good reps.
 
-## Straight posture (Tue, Thu, Sat, 8 minutes, before the walk)
+## Straight posture (Tue, Thu, Sat, 8 minutes, after legs)
 
 | Exercise | Sets x reps | Rest | How |
 |---|---|---|---|
@@ -40,6 +66,7 @@ At the desk: screen at eye level, stand up every 45 minutes.
 
 - All sets at the top number: use a lower ledge or add 1 kg to the bag.
 - Below the low number two workouts in a row: go one step easier.
+- Dand: lift the knees once you can do 3 x 8 push-ups on the floor.
 - Push-up steps: wall, counter, bed or low ledge, floor, feet raised.
 - Every fourth week, do 2 sets instead of 3 to recover.
 

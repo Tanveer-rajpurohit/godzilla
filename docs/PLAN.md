@@ -11,9 +11,7 @@
 
 Not chosen: Dioxus. It is almost all Rust, but has fewer ready-made animation tools.
 
-## Packages waiting for approval
-
-None of these are installed yet.
+## Approved packages
 
 | Package | Why |
 |---|---|
@@ -44,7 +42,9 @@ Tools for the app build: Microsoft C++ Build Tools, Android Studio with SDK and 
 6. Life reset, quests, posture, speaking and social practice
 7. PC demo, then the signed APK and Windows installer on GitHub Releases
 
-## Before the repo goes public
+## If the repo ever goes public
+
+The repo stays private for now. Before changing that:
 
 - Replace any Godzilla film art and review the name: both belong to Toho.
 - Check the full git history for personal data and keys.

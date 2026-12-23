@@ -29,7 +29,7 @@ A goal is ticked only when its check passes.
 - [ ] **G9 Speak and be social.** Daily English speaking practice with a recording to
   play back, and social challenges that get harder step by step.
   Check: `social.rs`, e2e `speak.spec.ts`.
-- [ ] **G10 Straight posture.** A short strengthening routine on walk days, plus a
+- [ ] **G10 Straight posture.** A short strengthening routine on leg days, plus a
   monthly side photo that never leaves the device.
   Check: posture tests in `training.rs`, e2e `posture.spec.ts`.
 - [ ] **G11 Think on the spot.** A random topic, 10 seconds to think, 1 minute to speak,
@@ -50,7 +50,9 @@ A goal is ticked only when its check passes.
 
 ### Training (G1, G4)
 
-- Strength on Mon, Wed, Fri. Walk on Tue, Thu, Sat. Rest on Sun.
+- Upper body on Mon, Wed, Fri. Legs and posture on Tue, Thu, Sat. Gentle on Sun.
+- Bad day: one tap switches to one set of the first two moves. It keeps the streak and
+  never changes the level.
 - Every set at the top number: harder next time.
 - Any set below the low number, two workouts in a row: easier next time.
 - A skipped set never counts towards harder.
