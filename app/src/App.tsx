@@ -1,50 +1,67 @@
-import { useCallback, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import monster from "./assets/monster.webp";
-import { type Change, dayNumber, isDemo, type Item, send, type Today } from "./backend";
-import { CurrentMove } from "./CurrentMove";
-import { challenges, drills, kinds, levelLabel, unit } from "./content/levels";
-import { exercises } from "./content/exercises";
-import { RestTimer } from "./RestTimer";
+import { currentDay, send, type Today, turnDay } from "./backend";
+import { walkIn } from "./content/speaking";
+import { Dialog } from "./Dialog";
+import { Eat } from "./Eat";
+import { Learn } from "./Learn";
+import { Me } from "./Me";
+import { Speak } from "./Speak";
+import { Train } from "./Train";
+import { useScreen } from "./useScreen";
 
 const FULL_HEIGHT_DAYS = 30;
-const finished = (item: Item) => item.pain || item.done.length >= item.sets;
+/** Past midnight the app waits until it has been left alone this long. */
+const IDLE_MS = 10 * 60_000;
+const tabs = ["Train", "Speak", "Learn", "Eat", "You"] as const;
+type Tab = (typeof tabs)[number];
 
 export function App() {
-  const [today, setToday] = useState<Today>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { data: today, error, busy, run, reload } = useScreen("today");
+  const [tab, setTab] = useState<Tab>("Train");
   const [restUntil, setRestUntil] = useState(0);
+  const [walking, setWalking] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [day, setDay] = useState(currentDay);
+  const [practising, setPractising] = useState(false);
+  const [leavingTo, setLeavingTo] = useState<Tab>();
+  const main = useRef<HTMLElement>(null);
+  const touched = useRef(0);
 
-  const run = useCallback(async (change: Change) => {
-    setBusy(true);
-    try {
-      const next = await send(change);
-      setToday(next);
-      setError("");
-      return next;
-    } catch (e) {
-      setError(typeof e === "string" ? e : "Something went wrong. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  useEffect(() => void send("is_demo", {}).then(setDemo), []);
 
-  // Load now, and again when the app comes back on a new day.
+  // Start fresh on a new day, but never in the middle of a late workout or practice.
   useEffect(() => {
-    let day = dayNumber();
-    void run(["today"]);
-    const onShow = () => {
-      if (document.visibilityState === "visible" && day !== dayNumber()) {
-        day = dayNumber();
-        setRestUntil(0);
-        void run(["today"]);
-      }
+    const touch = () => void (touched.current = Date.now());
+    const check = () => {
+      if (Date.now() - touched.current < IDLE_MS || !turnDay()) return;
+      setDay(currentDay());
+      setRestUntil(0);
+      void reload();
     };
-    document.addEventListener("visibilitychange", onShow);
-    return () => document.removeEventListener("visibilitychange", onShow);
-  }, [run]);
+    const id = setInterval(check, 30_000);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    document.addEventListener("pointerdown", touch);
+    document.addEventListener("keydown", touch);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("pointerdown", touch);
+      document.removeEventListener("keydown", touch);
+    };
+  }, [reload]);
 
-  const endRest = useCallback(() => setRestUntil(0), []);
+  const open = (next: Tab) => {
+    if (practising && next !== tab && !leavingTo) return setLeavingTo(next);
+    if (practising && next === tab) return;
+    setLeavingTo(undefined);
+    setTab(next);
+    void reload();
+    main.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  };
 
   if (!today) {
     return (
@@ -52,7 +69,7 @@ export function App() {
         {error && (
           <>
             <p role="alert">{error}</p>
-            <button type="button" className="main" onClick={() => run(["today"])}>
+            <button type="button" className="main" onClick={reload}>
               Try again
             </button>
           </>
@@ -61,138 +78,71 @@ export function App() {
     );
   }
 
-  const current = today.items.find((i) => !finished(i));
-
-  const log = async (item: Item, amount: number) => {
-    const next = await run(["log_set", { exercise: item.exercise, amount }]);
-    if (next?.items.some((i) => !finished(i))) setRestUntil(Date.now() + item.restSeconds * 1000);
-  };
-
   return (
-    <div className="app">
-      <header className="sky">
-        <div className="streak">
-          <p className="huge">{today.streak}</p>
-          <p>{today.streak === 1 ? "day in a row" : "days in a row"}</p>
-        </div>
-        <img
-          src={monster}
-          alt=""
-          style={{ "--sunk": 1 - Math.min(today.streak, FULL_HEIGHT_DAYS) / FULL_HEIGHT_DAYS } as React.CSSProperties}
-        />
-      </header>
-
-      <main>
-        <div className="title">
-          <h1>{kinds[today.kind]}</h1>
-          {isDemo && <span className="quiet">Demo</span>}
-        </div>
+    <div className="app" data-tab={tab}>
+      <Sky today={today} />
+      <nav aria-label="Main">
+        {tabs.map((name) => (
+          <button key={name} type="button" aria-current={name === tab ? "page" : undefined} onClick={() => open(name)}>
+            {name}
+          </button>
+        ))}
+      </nav>
+      <main ref={main} key={day}>
+        {demo && <p className="quiet demo">Demo with sample data. Nothing here touches your real data.</p>}
         {error && <p role="alert">{error}</p>}
-
-        {!current ? (
-          <section className="current">
-            <h2>Training done</h2>
-            <p>Eat something with protein, then do your two quests.</p>
-          </section>
-        ) : restUntil ? (
-          <RestTimer endsAt={restUntil} onEnd={endRest} />
-        ) : (
-          <CurrentMove
-            key={`${current.exercise}-${current.done.length}`}
-            item={current}
-            busy={busy}
-            onLog={(amount) => log(current, amount)}
-            onPain={() => run(["set_pain", { exercise: current.exercise, on: true }])}
-          />
+        {tab === "Train" && <Train today={today} busy={busy} run={run} restUntil={restUntil} setRestUntil={setRestUntil} onOpen={open} />}
+        {tab === "Speak" && <Speak today={today} busy={busy} run={run} onWalkIn={() => setWalking(true)} onPractice={setPractising} />}
+        {tab === "Learn" && <Learn />}
+        {tab === "Eat" && <Eat />}
+        {tab === "You" && <Me onChange={reload} />}
+        {tab === "Train" && (
+          <button type="button" className="link" onClick={() => setWalking(true)}>
+            Going to meet people? Read this first
+          </button>
         )}
-
-        <ol className="moves" aria-label="Today's exercises">
-          {today.items.map((item) => (
-            <li key={item.exercise} aria-current={item === current ? "step" : undefined} data-done={finished(item)}>
-              <div>
-                <strong>{exercises[item.exercise].name}</strong>
-                <span className="quiet">
-                  {item.pain
-                    ? "Stopped because it hurt"
-                    : `${item.sets} × ${item.low} to ${item.high} ${unit(item.exercise)}, ${levelLabel(item.exercise, item.level).toLowerCase()}`}
-                </span>
-              </div>
-              {item.done.length > 0 && <span className="done">{item.done.join(" ")}</span>}
-              {item.pain ? (
-                <button type="button" className="link" disabled={busy} onClick={() => run(["set_pain", { exercise: item.exercise, on: false }])}>
-                  It's fine now
-                </button>
-              ) : (
-                item.done.length > 0 && (
-                  <button
-                    type="button"
-                    className="link"
-                    disabled={busy}
-                    aria-label={`Undo last set of ${exercises[item.exercise].name}`}
-                    onClick={() => {
-                      endRest();
-                      void run(["undo_set", { exercise: item.exercise }]);
-                    }}
-                  >
-                    Undo
-                  </button>
-                )
-              )}
-            </li>
-          ))}
-        </ol>
-        <button type="button" className="link" disabled={busy} onClick={() => run(["set_minimum", { on: !today.minimum }])}>
-          {today.minimum ? "I can do the full workout" : "Bad day? Do the bare minimum"}
-        </button>
-
-        <Quests today={today} busy={busy} run={run} />
       </main>
+      {leavingTo && (
+        <Dialog title="Stop practising?" onClose={() => setLeavingTo(undefined)}>
+          <p>This practice will not be saved.</p>
+          <div className="pair">
+            <button type="button" className="main" onClick={() => setLeavingTo(undefined)}>
+              Keep going
+            </button>
+            <button type="button" className="link" onClick={() => open(leavingTo)}>
+              Stop and leave
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {walking && (
+        <Dialog title="Before you walk in" onClose={() => setWalking(false)}>
+          <ol className="walk">
+            {walkIn.map(([step, how]) => (
+              <li key={step}>
+                <strong>{step}</strong>
+                <span>{how}</span>
+              </li>
+            ))}
+          </ol>
+          <p>If they give short answers or turn away, say "Nice talking to you" and go. That is fine.</p>
+        </Dialog>
+      )}
     </div>
   );
 }
 
-interface QuestProps {
-  today: Today;
-  busy: boolean;
-  run: (change: Change) => Promise<Today | undefined>;
-}
-
-function Quests({ today, busy, run }: QuestProps) {
-  const [fear, setFear] = useState(5);
-  const [drill, how] = drills[today.drill];
-
+function Sky({ today }: { today: Today }) {
+  const { streak, event } = today;
+  const sunk = 1 - Math.min(streak, FULL_HEIGHT_DAYS) / FULL_HEIGHT_DAYS;
   return (
-    <section className="quests" aria-labelledby="quests">
-      <h2 id="quests">Quests</h2>
-      <label className="quest">
-        <input type="checkbox" checked={today.spoke} disabled={busy} onChange={(e) => run(["set_spoke", { on: e.target.checked }])} />
-        <span>
-          <strong>{drill}</strong>
-          <span className="quiet">{how}</span>
-        </span>
-      </label>
-
-      <div className="social">
-        <strong>{challenges[today.socialLevel - 1]}</strong>
-        {today.socialDone === null ? (
-          <>
-            <label>
-              How scary was it? <b>{fear}</b> out of 10
-              <input type="range" min="0" max="10" value={fear} onChange={(e) => setFear(Number(e.target.value))} />
-            </label>
-            <div className="pair">
-              <button type="button" className="main" disabled={busy} onClick={() => run(["log_social", { done: true, fear }])}>
-                I did it
-              </button>
-              <button type="button" className="link" disabled={busy} onClick={() => run(["log_social", { done: false, fear }])}>
-                Not today
-              </button>
-            </div>
-          </>
-        ) : (
-          <p className="quiet">{today.socialDone ? "Done. That took courage." : "Skipped. Try again tomorrow."}</p>
-        )}
+    <header className="sky">
+      <div className="streak">
+        <p className="huge">{streak}</p>
+        <p>{streak === 1 ? "day in a row" : "days in a row"}</p>
+        {event && <p>{event.daysLeft === 0 ? `Today: ${event.name}` : `${event.daysLeft} ${event.daysLeft === 1 ? "day" : "days"} to ${event.name}`}</p>}
       </div>
-    </section>
+      <img src={monster} alt="" style={{ "--sunk": sunk } as CSSProperties} />
+    </header>
   );
 }
