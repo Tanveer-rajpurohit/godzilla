@@ -6,11 +6,16 @@ import template from "../content/scoring-prompt.md?raw";
 
 export interface Chapter {
   title: string;
-  lesson: string;
+  /** The whole chapter in one line. */
+  remember: string;
+  /** Short points, one idea each. */
+  lesson: string[];
   example: string;
   task: string;
   practice: string;
   score: string[];
+  /** Where the idea comes from. */
+  book: string;
 }
 
 export interface Course {
@@ -41,15 +46,19 @@ function parseChapter(text: string): Chapter {
     if (!body) throw new Error(`Chapter "${title}" has no ${name}`);
     return body;
   };
+  const lines = (name: string) =>
+    part(name)
+      .split("\n")
+      .map((line) => line.replace(/^- /, "").trim());
   return {
     title,
-    lesson: part("Lesson"),
+    remember: part("Remember"),
+    lesson: lines("Lesson"),
     example: part("Example"),
     task: part("Task"),
     practice: part("Practice"),
-    score: part("Score")
-      .split("\n")
-      .map((line) => line.replace(/^- /, "").trim()),
+    score: lines("Score"),
+    book: part("Book"),
   };
 }
 
@@ -76,7 +85,7 @@ export function buildPrompt(course: Course, chapter: Chapter): string {
   const values: Record<string, string> = {
     course: course.title,
     title: chapter.title,
-    lesson: chapter.lesson,
+    lesson: [chapter.remember, ...chapter.lesson].join("\n"),
     practice: chapter.practice,
     score: chapter.score.map((line, i) => `${i + 1}. ${line}`).join("\n"),
   };

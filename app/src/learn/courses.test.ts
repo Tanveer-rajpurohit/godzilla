@@ -16,7 +16,13 @@ test("has the four courses with all their chapters", () => {
 
 describe.each(chapters)("$name", ({ course, chapter }) => {
   test("is complete", () => {
-    for (const part of [chapter.lesson, chapter.example, chapter.task, chapter.practice]) {
+    // Short enough to understand in two minutes.
+    expect(chapter.remember.split(" ").length).toBeLessThanOrEqual(12);
+    expect(chapter.lesson.length).toBeGreaterThanOrEqual(3);
+    expect(chapter.lesson.length).toBeLessThanOrEqual(5);
+    for (const point of chapter.lesson) expect(point.split(" ").length, point).toBeLessThanOrEqual(40);
+    expect(chapter.book).toMatch(/, by /);
+    for (const part of [chapter.example, chapter.task, chapter.practice]) {
       expect(part.length).toBeGreaterThan(20);
     }
     // Five lines at 2 points each make the score out of 10.
@@ -33,7 +39,7 @@ describe.each(chapters)("$name", ({ course, chapter }) => {
 });
 
 test("a chapter with a missing part is refused", () => {
-  expect(() => parseCourse("x", "# X\n\nIntro\n\n## 1. One\n### Lesson\nHi")).toThrow(/One.*Example/);
+  expect(() => parseCourse("x", "# X\n\nIntro\n\n## 1. One\n### Lesson\nHi")).toThrow(/One.*Remember/);
 });
 
 describe("reading the score back", () => {
