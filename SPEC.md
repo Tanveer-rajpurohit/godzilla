@@ -29,12 +29,21 @@ A goal is ticked only when its check passes.
 - [ ] **G9 Speak and be social.** Daily English speaking practice with a recording to
   play back, and social challenges that get harder step by step.
   Check: `social.rs`, e2e `speak.spec.ts`.
-- [ ] **G10 Backup.** Save everything to one file and restore it on another device.
+- [ ] **G10 Straight posture.** A short strengthening routine on walk days, plus a
+  monthly side photo that never leaves the device.
+  Check: posture tests in `training.rs`, e2e `posture.spec.ts`.
+- [ ] **G11 Think on the spot.** A random topic, 10 seconds to think, 1 minute to speak,
+  with the What, So what, Now what steps on screen.
+  Check: drill tests in `social.rs`, e2e `on-the-spot.spec.ts`.
+- [ ] **G12 Before you walk in.** A one-minute card for entering a room or starting a
+  chat, one tap from the home screen.
+  Check: e2e `walk-in.spec.ts`.
+- [ ] **G13 Backup.** Save everything to one file and restore it on another device.
   Check: Rust round-trip test, e2e `backup.spec.ts`.
-- [ ] **G11 Download and install.** The GitHub release has a signed Android APK and a
+- [ ] **G14 Download and install.** The GitHub release has a signed Android APK and a
   Windows installer.
   Check: both installed from the release page and opened.
-- [ ] **G12 PC demo.** The app opens on a PC with sample data, separate from real data.
+- [ ] **G15 PC demo.** The app opens on a PC with sample data, separate from real data.
   Check: e2e `demo.spec.ts`.
 
 ## Rules
@@ -73,10 +82,10 @@ A goal is ticked only when its check passes.
 - Three in a row done at this level with fear 4 or less: move up.
 - Two skipped in a row: move down one level.
 
-### English practice (G9)
+### English practice (G9, G11)
 
-- Five minutes a day: read aloud 1 minute, speak on a prompt 2 minutes, listen back,
-  then say it again.
+- Mon, Thu: copy a speaker. Tue, Fri: 3-2-1. Wed, Sat: on the spot. Sun: look back.
+- Details and reasons are in [docs/SPEAKING.md](docs/SPEAKING.md).
 - Recordings stay on the device and can be deleted.
 - No automatic scoring: the user compares today's recording with an old one.
 

@@ -41,7 +41,7 @@ Tools for the app build: Microsoft C++ Build Tools, Android Studio with SDK and 
 3. Design direction, then the Today screen
 4. Workout logging, rest timer, stick figures
 5. Weight, food and progress
-6. Life reset, quests, speaking and social practice
+6. Life reset, quests, posture, speaking and social practice
 7. PC demo, then the signed APK and Windows installer on GitHub Releases
 
 ## Before the repo goes public
